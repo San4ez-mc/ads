@@ -16,6 +16,7 @@ import SitesPage from './pages/SitesPage';
 import SettingsPage from './pages/SettingsPage';
 import LaunchPage from './pages/LaunchPage';
 import HistoryPage from './pages/HistoryPage';
+import ProposalsPage from './pages/ProposalsPage';
 
 function ProtectedShell({ children }) {
   const { isLoading, isAuthenticated, projects } = useAuthStore();
@@ -35,6 +36,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<MapPage />} />
             <Route path="/advice" element={<AdvicePage />} />
+            <Route path="/proposals" element={<ProposalsPage />} />
             <Route path="/creatives" element={<CreativesPage />} />
             <Route path="/clients" element={<ClientsPage />} />
             <Route path="/bundles" element={<BundlesPage />} />

@@ -91,7 +91,7 @@ router.get('/overview', asyncHandler(async (req, res) => {
     today: { spend: round2(spentTodayUah), limit: round2(limitUah), limitUsd: Number(req.project.dailyLimitUsd), overLimit: limitUah > 0 && spentTodayUah > limitUah },
     target: req.project.targetSaleCost === null ? null : Number(req.project.targetSaleCost),
     // Налаштування підключень назовні не віддаємо: лише чи призупинені звернення.
-    connections: connections.map(({ config, ...c }) => ({ ...c, paused: !!config?.paused })), lastSync: lastRun ? { kind: lastRun.kind, status: lastRun.status, at: lastRun.finishedAt || lastRun.startedAt, error: lastRun.error } : null,
+    connections: connections.map(({ config, ...c }) => ({ ...c, paused: !!config?.paused, viaConnector: !!config?.viaConnector })), lastSync: lastRun ? { kind: lastRun.kind, status: lastRun.status, at: lastRun.finishedAt || lastRun.startedAt, error: lastRun.error } : null,
   } });
 }));
 

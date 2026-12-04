@@ -6,3 +6,4 @@ public/admin/
 .dev-user.json
 # Ключі додатка Meta та інші секрети в локальних файлах — ніколи в git.
 fb app*
+.ads-project-key

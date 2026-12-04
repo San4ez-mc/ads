@@ -23,6 +23,9 @@ const RULES = [
   [(m, p) => m !== 'GET' && /^\/(bundles|audiences|elements)(\/|$)/.test(p), ['bundles']],
   [(m, p) => /^\/creatives(\/|$)/.test(p), ['creatives']],
   [(m, p) => /^\/notes(\/|$)/.test(p), ['creatives', 'map']],
+  [(m, p) => /^\/import(\/|$)/.test(p), ['connections']],
+  [(m, p) => m === 'GET' && /^\/proposals(\/|$)/.test(p), ['ads', 'map']],
+  [(m, p) => /^\/proposals(\/|$)/.test(p), ['bundles']],
   [(m, p) => /^\/actions(\/|$)/.test(p), ['approve']],
   [(m, p) => m === 'GET' && /^\/launches(\/|$)/.test(p), ['ads', 'approve']],
   [(m, p) => /^\/launches(\/|$)/.test(p), ['approve']],
@@ -49,6 +52,9 @@ function isAllowed(access, method, path) {
 const KEY_ALLOWED = [
   ['GET', /^\/(ads|overview|map|bundles|advice|report|sync\/runs|project)(\/|$)/],
   ['POST', /^\/sync\/run$/],
+  // Щоденна передача даних реклами з конектора й пропозиції розбору: лише записи в платформі, кабінет не змінюється.
+  ['GET', /^\/(experiments|proposals)(\/|$)/],
+  ['POST', /^\/(import\/meta|proposals)$/],
 ];
 const keyAllowed = (method, path) => KEY_ALLOWED.some(([m, re]) => m === String(method).toUpperCase() && re.test(String(path)));
 

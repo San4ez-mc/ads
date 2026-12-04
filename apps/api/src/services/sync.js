@@ -9,7 +9,8 @@ const calendar = require('../channels/calendar');
 const { decrypt, scrub } = require('../lib/secrets');
 
 const day = (s) => new Date(`${String(s).slice(0, 10)}T00:00:00.000Z`);
-const dt = (s) => (s ? new Date(s) : null);
+// undefined = «джерело цього не передало»: наявне значення в базі не затирається.
+const dt = (s) => (s === undefined ? undefined : s ? new Date(s) : null);
 const ymd = (d) => d.toISOString().slice(0, 10);
 
 async function withRun(projectId, connectionId, kind, fn) {
@@ -31,7 +32,12 @@ async function withRun(projectId, connectionId, kind, fn) {
 async function syncMetaStructure(conn) {
   return withRun(conn.projectId, conn.id, 'meta_structure', async () => {
     const token = decrypt(conn.secretRead);
-    const s = await meta.fetchStructure(token, conn.externalId);
+    return saveStructure(conn, await meta.fetchStructure(token, conn.externalId));
+  });
+}
+
+/** Запис кампаній, груп і оголошень. Джерело — ключ Meta або передача з конектора (routes/imports.js). */
+async function saveStructure(conn, s) {
     const campId = new Map(); const setId = new Map();
     for (const c of s.campaigns) {
       const data = { name: c.name || '(без назви)', status: c.status, effectiveStatus: c.effectiveStatus, objective: c.objective, dailyBudget: c.dailyBudget, extCreatedAt: dt(c.extCreatedAt), syncedAt: new Date() };
@@ -53,7 +59,6 @@ async function syncMetaStructure(conn) {
       await db.ad.upsert({ where: { adSetId_externalId: { adSetId, externalId: a.externalId } }, update: data, create: { ...data, projectId: conn.projectId, campaignId, adSetId, channel: 'meta', externalId: a.externalId } });
     }
     return { campaigns: s.campaigns.length, adSets: s.adSets.length, ads: s.ads.length, skipped };
-  });
 }
 
 /** Останні `days` днів перечитуються щоразу: Meta уточнює цифри заднім числом. */
@@ -62,6 +67,11 @@ async function syncMetaInsights(conn, days = 7) {
     const token = decrypt(conn.secretRead);
     const until = new Date(); const since = new Date(until.getTime() - (Math.max(1, Math.min(90, days)) - 1) * 86400000);
     const rows = await meta.fetchInsights(token, conn.externalId, ymd(since), ymd(until));
+    return { ...(await saveInsights(conn, rows)), since: ymd(since), until: ymd(until) };
+  });
+}
+
+async function saveInsights(conn, rows) {
     const ads = await db.ad.findMany({ where: { projectId: conn.projectId, channel: 'meta', externalId: { in: [...new Set(rows.map((r) => r.adExternalId))] } }, select: { id: true, externalId: true } });
     const byExt = new Map(ads.map((a) => [a.externalId, a.id]));
     let saved = 0; let unknown = 0; let spend = 0;
@@ -72,8 +82,7 @@ async function syncMetaInsights(conn, days = 7) {
       await db.insightDaily.upsert({ where: { adId_date: { adId, date: day(r.date) } }, update: data, create: { ...data, adId, date: day(r.date) } });
       saved += 1; spend += r.spend;
     }
-    return { rows: rows.length, saved, unknownAds: unknown, spend: Math.round(spend * 100) / 100, since: ymd(since), until: ymd(until) };
-  });
+    return { rows: rows.length, saved, unknownAds: unknown, spend: Math.round(spend * 100) / 100 };
 }
 
 async function syncSiteEvents(conn) {
@@ -200,4 +209,4 @@ async function runProjectSync(projectId, { kinds = ['structure', 'insights', 'si
   return { connections: conns.length, results, resolvedClicks: Number(resolved) || 0, ok: results.every((r) => r.ok) };
 }
 
-module.exports = { runProjectSync, syncMetaStructure, syncMetaInsights, syncSiteEvents, syncFlowsStages, syncCalendar, resolveClicks };
+module.exports = { runProjectSync, withRun, saveStructure, saveInsights, syncMetaStructure, syncMetaInsights, syncSiteEvents, syncFlowsStages, syncCalendar, resolveClicks };
