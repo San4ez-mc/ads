@@ -12,6 +12,8 @@ import { useAuthStore } from '../stores/authStore';
 
 const PERIODS = [{ d: 1, label: 'Сьогодні' }, { d: 7, label: '7 днів' }, { d: 14, label: '14 днів' }, { d: 30, label: '30 днів' }];
 const range = (days) => { const to = new Date(); const from = new Date(to.getTime() - (days - 1) * 86400000); return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) }; };
+// Напис на кнопці оголошення (Meta call_to_action_type) так, як його бачить людина в стрічці.
+const CTA = { LEARN_MORE: 'Детальніше', SIGN_UP: 'Зареєструватися', SHOP_NOW: 'Купити', BOOK_TRAVEL: 'Забронювати', BOOK_NOW: 'Забронювати', CONTACT_US: 'Звʼязатися з нами', SEND_MESSAGE: 'Надіслати повідомлення', MESSAGE_PAGE: 'Надіслати повідомлення', GET_QUOTE: 'Дізнатися ціну', SUBSCRIBE: 'Підписатися', DOWNLOAD: 'Завантажити', APPLY_NOW: 'Подати заявку', GET_OFFER: 'Отримати пропозицію', ORDER_NOW: 'Замовити', WATCH_MORE: 'Дивитися більше', NO_BUTTON: 'без кнопки' };
 const STATUS = { ACTIVE: 'крутиться', PAUSED: 'вимкнено', ADSET_PAUSED: 'групу вимкнено', CAMPAIGN_PAUSED: 'кампанію вимкнено', PENDING_REVIEW: 'на перевірці', DISAPPROVED: 'відхилено', WITH_ISSUES: 'є проблеми' };
 const TYPE = { site: 'Сайт', flows: 'Бот (Flows)', calendar: 'Календар', instagram: 'Instagram', manual: 'Вручну' };
 const zoomSel = (s) => s.transform[2];
@@ -44,6 +46,13 @@ function AdNode({ data }) {
               <div className="text-sm font-medium leading-snug line-clamp-2 flex-1">{a.name}</div>
               <Chip v={a.verdict}>{a.verdictLabel}</Chip>
             </div>
+            {(a.creative.title || a.creative.body || a.creative.cta) && (
+              <div className="rounded-lg bg-slate-950/60 border border-slate-800 p-2 text-[11px] leading-snug" title={a.creative.body || ''}>
+                {a.creative.title && <div className="text-slate-100 font-medium line-clamp-1">{a.creative.title}</div>}
+                {a.creative.body && <div className="text-slate-400 line-clamp-3 mt-0.5 whitespace-pre-line">{a.creative.body}</div>}
+                {a.creative.cta && <div className="mt-1.5 inline-block rounded bg-slate-800 px-2 py-0.5 text-slate-200">Кнопка: {CTA[a.creative.cta] || a.creative.cta}</div>}
+              </div>
+            )}
             <div className="grid grid-cols-3 gap-x-2 text-[11px] text-slate-400 mt-auto">
               <div>Витрачено<div className="text-sm text-slate-100">{fmt.money(a.spend)}</div></div>
               <div>Переходи<div className="text-sm text-slate-100">{fmt.int(a.linkClicks)}{a.cpc ? <span className="text-[11px] text-slate-400"> · {Math.round(a.cpc)} грн</span> : null}</div></div>

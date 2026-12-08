@@ -1,6 +1,6 @@
 // Розкладка карти: зліва креативи в рамках кампаній, далі елементи шляху з кроками, справа продаж.
 // Чиста функція (без React) — щоб її можна було перевіряти окремо.
-export const AD_W = 300; export const AD_H = 640; export const GAP = 24;
+export const AD_W = 300; export const AD_H = 740; export const GAP = 24;
 export const HINT_H = 280; // блок підказок під оголошенням чи елементом шляху (зʼявляється після «Аналізувати»)
 export const STEP_W = 280; export const STEP_H = 170; export const STEP_GAP_X = 90; export const STEP_GAP_Y = 36;
 const FRAME_PAD = 20; const FRAME_HEAD = 64; const SET_HEAD = 44; const EL_HEAD = 76; const COL_GAP = 260;
