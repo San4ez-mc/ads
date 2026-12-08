@@ -26,7 +26,8 @@ function AdNode({ data }) {
   const a = data.ad; const img = a.creative.imageUrl || a.creative.thumbnailUrl;
   const far = zoom < 0.32;
   return (
-    <div className={clsx('h-full w-full rounded-xl overflow-hidden bg-slate-900 border-2 flex flex-col cursor-pointer transition-opacity', data.dim && 'opacity-30')} style={{ borderColor: data.picked ? '#c4b5fd' : `${COLOR[a.verdict]}99`, pointerEvents: 'all' }} title={a.creative.body || a.name} {...dropProps(data.onReplace && ((c) => data.onReplace(a, c)))}>
+    // Активне оголошення (крутиться в кабінеті) — зелена рамка, щоб його було видно серед вимкнених (08.12.2026, власник).
+    <div className={clsx('h-full w-full rounded-xl overflow-hidden bg-slate-900 flex flex-col cursor-pointer transition-opacity', a.running ? 'border-4' : 'border-2', data.dim && 'opacity-30')} style={{ borderColor: data.picked ? '#c4b5fd' : a.running ? '#22c55e' : `${COLOR[a.verdict]}99`, boxShadow: a.running && !data.picked ? '0 0 18px #22c55e55' : undefined, pointerEvents: 'all' }} title={a.creative.body || a.name} {...dropProps(data.onReplace && ((c) => data.onReplace(a, c)))}>
       {far ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center p-4" style={{ background: `${COLOR[a.verdict]}22` }}>
           <div className="text-[44px] leading-tight font-medium" style={{ color: COLOR[a.verdict] }}>{a.saleCost ? fmt.money(a.saleCost) : a.verdictLabel}</div>
