@@ -39,7 +39,7 @@ function AdNode({ data }) {
       ) : (
         <>
           <div className="flex-1 min-h-0 overflow-hidden bg-slate-950 flex items-center justify-center">
-            {img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="max-h-full max-w-full object-contain" /> : <div className="px-6 text-center text-sm text-slate-400 leading-relaxed">{a.creative.body || 'Креатив без зображення'}</div>}
+            {!img && a.creative.videoUrl ? <video src={`${a.creative.videoUrl}#t=0.5`} muted playsInline preload="metadata" className="max-h-full max-w-full object-contain" /> : img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="max-h-full max-w-full object-contain" /> : <div className="px-6 text-center text-sm text-slate-400 leading-relaxed">{a.creative.body || 'Креатив без зображення'}</div>}
           </div>
           <div className="p-3 shrink-0 flex flex-col gap-2">
             <div className="flex items-start gap-2">
@@ -50,7 +50,10 @@ function AdNode({ data }) {
               <div className="rounded-lg bg-slate-950/60 border border-slate-800 p-2 text-[11px] leading-snug" title={a.creative.body || ''}>
                 {a.creative.title && <div className="text-slate-100 font-medium line-clamp-1">{a.creative.title}</div>}
                 {a.creative.body && <div className="text-slate-400 line-clamp-3 mt-0.5 whitespace-pre-line">{a.creative.body}</div>}
-                {a.creative.cta && <div className="mt-1.5 inline-block rounded bg-slate-800 px-2 py-0.5 text-slate-200">Кнопка: {CTA[a.creative.cta] || a.creative.cta}</div>}
+                <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+                  {a.creative.cta && <span className="rounded bg-slate-800 px-2 py-0.5 text-slate-200">Кнопка: {CTA[a.creative.cta] || a.creative.cta}</span>}
+                  {a.creative.content2 && <span className="text-slate-500">креатив №{a.creative.content2.number} з контент-платформи</span>}
+                </div>
               </div>
             )}
             <div className="grid grid-cols-3 gap-x-2 text-[11px] text-slate-400 mt-auto">

@@ -15,6 +15,8 @@ const { analyze } = require('../lib/analyze');
 const { rulesOf } = require('../lib/rules');
 const { eventRange } = require('../lib/days');
 const { library } = require('../services/library');
+const { contentCreatives } = require('../services/launch');
+const { makeMatcher } = require('../lib/creativeMatch');
 
 const router = express.Router();
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
@@ -78,13 +80,29 @@ async function buildMapData(project, p, { all = false, bundleId = null } = {}) {
   const launched = new Map(launches.flatMap((l) => Object.entries(l.ids?.items || {}).filter(([, i]) => i.ad).map(([creativeId, i]) => [i.ad, creativeId])));
   const noteOf = (a) => { const key = launched.get(a.externalId) || a.creativeKey; return { key, text: notes.get(key) || notes.get(`ad:${a.externalId}`) || '' }; };
 
+  // Картинка й тексти з контент-платформи (звідти все й іде в Meta): посилання постійні. Нема пари або платформа
+  // не відповіла — лишається те, що прийшло з кабінету.
+  let match = () => null;
+  try { match = makeMatcher((await contentCreatives(project)).creatives, launched); } catch { /* без контент-платформи */ }
+  const creativeOf = (a) => {
+    const m = match({ externalId: a.externalId, creativeKey: a.creativeKey, body: a.creative.body, title: a.creative.title });
+    if (!m) return { ...a.creative, source: 'cabinet' };
+    const { c, t } = m; const img = c.mediaType === 'image' && c.mediaUrl;
+    return {
+      ...a.creative,
+      imageUrl: img || a.creative.imageUrl, videoUrl: c.mediaType === 'video' ? c.mediaUrl : null,
+      title: a.creative.title || t?.headline || null, body: a.creative.body || t?.primary || null, cta: a.creative.cta || t?.cta || null,
+      content2: { id: c.id, number: c.number }, source: 'content2',
+    };
+  };
+
   const camps = new Map();
   for (const a of rows) {
     if (!camps.has(a.campaign.id)) camps.set(a.campaign.id, { id: a.campaign.id, name: a.campaign.name, spend: 0, sales: 0, revenue: 0, adSets: new Map() });
     const c = camps.get(a.campaign.id);
     if (!c.adSets.has(a.adSet.id)) c.adSets.set(a.adSet.id, { ...a.adSet, ads: [] });
     const v = verdict({ spend: a.spend, sales: a.sales, target, rules });
-    c.adSets.get(a.adSet.id).ads.push({ id: a.id, adSetId: a.adSet.id, adSetName: a.adSet.name, adSetBudget: a.adSet.dailyBudget, audience: a.adSet.audience, placements: a.adSet.placements, externalId: a.externalId, name: a.name, effectiveStatus: a.effectiveStatus, running: a.running, creative: a.creative, spend: a.spend, impressions: a.impressions, linkClicks: a.linkClicks, cpc: a.cpc, ctr: a.ctr, sales: a.sales, revenue: a.revenue, upsellRevenue: a.upsellRevenue, upsellCount: a.upsellCount, saleCost: a.saleCost, verdict: v, verdictLabel: LABEL[v], entry: entryOf(a), note: noteOf(a) });
+    c.adSets.get(a.adSet.id).ads.push({ id: a.id, adSetId: a.adSet.id, adSetName: a.adSet.name, adSetBudget: a.adSet.dailyBudget, audience: a.adSet.audience, placements: a.adSet.placements, externalId: a.externalId, name: a.name, effectiveStatus: a.effectiveStatus, running: a.running, creative: creativeOf(a), spend: a.spend, impressions: a.impressions, linkClicks: a.linkClicks, cpc: a.cpc, ctr: a.ctr, sales: a.sales, revenue: a.revenue, upsellRevenue: a.upsellRevenue, upsellCount: a.upsellCount, saleCost: a.saleCost, verdict: v, verdictLabel: LABEL[v], entry: entryOf(a), note: noteOf(a) });
     c.spend += a.spend; c.sales += a.sales; c.revenue += a.revenue;
   }
   const campaigns = [...camps.values()].map((c) => ({ id: c.id, name: c.name, spend: round2(c.spend), sales: c.sales, revenue: round2(c.revenue), saleCost: c.sales ? round2(c.spend / c.sales) : null, verdict: verdict({ spend: c.spend, sales: c.sales, target, rules }), adSets: [...c.adSets.values()] })).sort((a, b) => b.spend - a.spend);

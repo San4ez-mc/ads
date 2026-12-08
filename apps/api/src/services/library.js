@@ -3,8 +3,8 @@
 const { db } = require('@ads/db');
 const { contentCreatives, parseCreativeText } = require('./launch');
 const { scrub } = require('../lib/secrets');
+const { makeMatcher } = require('../lib/creativeMatch');
 
-const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const SHOWN = ['ACTIVE', 'PAUSED', 'IN_PROCESS', 'PENDING_REVIEW', 'DISAPPROVED', 'WITH_ISSUES', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED'];
 
 async function library(project) {
@@ -19,13 +19,8 @@ async function library(project) {
   try { creatives = (await contentCreatives(project)).creatives; } catch (e) { error = scrub(e.message); }
   const byLaunch = new Map(launches.flatMap((l) => Object.entries(l.ids?.items || {}).filter(([, i]) => i.ad).map(([creativeId, i]) => [i.ad, creativeId])));
   const parsed = creatives.map((c) => ({ c, t: parseCreativeText(c.text) }));
-  const matchOf = (a) => {
-    const direct = a.content2PostId || byLaunch.get(a.externalId);
-    if (direct && creatives.some((c) => c.id === direct)) return direct;
-    const body = norm(a.body).slice(0, 80);
-    const same = parsed.find((x) => x.t && body.length >= 30 && norm(x.t.primary).startsWith(body));
-    return same ? same.c.id : null;
-  };
+  const match = makeMatcher(creatives, byLaunch);
+  const matchOf = (a) => match(a)?.c.id || null;
   const view = (a) => ({ id: a.id, externalId: a.externalId, name: a.name, status: a.effectiveStatus, campaign: a.campaign.name, adSet: a.adSet.name });
   const inAds = new Map(); const loose = [];
   for (const a of ads) { const id = matchOf(a); if (id) inAds.set(id, [...(inAds.get(id) || []), view(a)]); else loose.push(a); }
