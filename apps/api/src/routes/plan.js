@@ -56,6 +56,9 @@ router.get('/map/plan', asyncHandler(async (req, res) => {
       metrics: { hasAds, spend: round2(spend), sales, revenue: round2(revenue), upsellRevenue: round2(upsell), saleCost: sales ? round2(spend / sales) : null, state, stateLabel: hasAds ? LABEL[state] : 'ще нема даних з реклами' },
     };
   });
+  // Спершу зв'язки, де реклама справді крутиться (більші витрати вище), потім чернетки: карта показує перші дві
+  // зв'язки на екрані, і власник бачив прочерки чернеток замість живих цифр (08.12.2026).
+  lanes.sort((a, b) => (b.metrics.hasAds - a.metrics.hasAds) || (b.metrics.spend - a.metrics.spend));
   res.json({ ok: true, data: { from: p.from, to: p.to, target, metaConnected: meta > 0, contentConnected, contentError, lanes } });
 }));
 
