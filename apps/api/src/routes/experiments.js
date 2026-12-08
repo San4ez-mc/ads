@@ -40,7 +40,7 @@ async function measure(project, e) {
   const to = e.dateTo || date(localDate(new Date(), project.timezone));
   const [sums, events, elements] = await Promise.all([
     db.insightDaily.groupBy({ by: ['currency'], where: { date: { gte: e.dateFrom, lte: to }, ad: { projectId: project.id, externalId: { in: ids } } }, _sum: { spend: true, impressions: true, linkClicks: true } }),
-    db.stepEvent.findMany({ where: { projectId: project.id, isTest: false, adExtId: { in: ids }, ts: eventRange(day(e.dateFrom), day(to), project.timezone) }, select: { elementType: true, elementRef: true, stepKey: true, personKey: true, sourceId: true, amount: true } }),
+    db.stepEvent.findMany({ where: { projectId: project.id, isTest: false, isBot: false, adExtId: { in: ids }, ts: eventRange(day(e.dateFrom), day(to), project.timezone) }, select: { elementType: true, elementRef: true, stepKey: true, personKey: true, sourceId: true, amount: true } }),
     db.element.findMany({ where: { projectId: project.id }, include: { steps: true } }),
   ]);
   const people = new Map();

@@ -167,7 +167,7 @@ async function salesEvidence(project, adExtIds) {
   const from = new Date(Date.now() - 14 * DAY);
   const { saleSteps, countClients } = require('../lib/sales');
   const sale = await saleSteps(project.id);
-  const events = await db.stepEvent.findMany({ where: { projectId: project.id, isTest: false, adExtId: { in: adExtIds }, ts: { gte: from } }, select: { elementType: true, elementRef: true, stepKey: true, personKey: true, sourceId: true } });
+  const events = await db.stepEvent.findMany({ where: { projectId: project.id, isTest: false, isBot: false, adExtId: { in: adExtIds }, ts: { gte: from } }, select: { elementType: true, elementRef: true, stepKey: true, personKey: true, sourceId: true } });
   const sales = countClients(sale, events);
   const ads = await db.ad.findMany({ where: { projectId: project.id, externalId: { in: adExtIds } }, select: { id: true } });
   const sums = await db.insightDaily.groupBy({ by: ['currency'], where: { adId: { in: ads.map((a) => a.id) }, date: { gte: new Date(`${from.toISOString().slice(0, 10)}T00:00:00Z`) } }, _sum: { spend: true } });

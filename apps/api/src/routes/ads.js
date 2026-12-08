@@ -36,7 +36,7 @@ async function adRows(project, p, { onlyActive } = {}) {
   }
   const ads = await db.ad.findMany({ where: { projectId: project.id }, include: { campaign: { select: { id: true, name: true, externalId: true } }, adSet: { select: { id: true, name: true, externalId: true, dailyBudget: true, learningStage: true, targeting: true } } }, orderBy: { extCreatedAt: 'desc' } });
   // Продажі й кроки з наших джерел (сайт тощо) за номером оголошення.
-  const steps = await db.stepEvent.groupBy({ by: ['adExtId', 'stepKey', 'elementType', 'elementRef'], where: { projectId: project.id, isTest: false, adExtId: { not: null }, ts: eventRange(p.from, p.to, project.timezone) }, _count: { _all: true }, _sum: { amount: true } });
+  const steps = await db.stepEvent.groupBy({ by: ['adExtId', 'stepKey', 'elementType', 'elementRef'], where: { projectId: project.id, isTest: false, isBot: false, adExtId: { not: null }, ts: eventRange(p.from, p.to, project.timezone) }, _count: { _all: true }, _sum: { amount: true } });
   const sale = await saleSteps(project.id);
   const byExt = new Map();
   for (const s of steps) {
@@ -48,7 +48,7 @@ async function adRows(project, p, { onlyActive } = {}) {
   }
   // sales = клієнти (люди, які заплатили), а не кількість подій: оплат мало, тож читаємо їх поіменно ключами.
   const payKeys = [...new Set(steps.filter((s) => isPayment(sale, s)).map((s) => s.stepKey))];
-  const paid = payKeys.length ? await db.stepEvent.findMany({ where: { projectId: project.id, isTest: false, adExtId: { not: null }, stepKey: { in: payKeys }, ts: eventRange(p.from, p.to, project.timezone) }, select: { adExtId: true, personKey: true, sourceId: true, stepKey: true, elementType: true, elementRef: true } }) : [];
+  const paid = payKeys.length ? await db.stepEvent.findMany({ where: { projectId: project.id, isTest: false, isBot: false, adExtId: { not: null }, stepKey: { in: payKeys }, ts: eventRange(p.from, p.to, project.timezone) }, select: { adExtId: true, personKey: true, sourceId: true, stepKey: true, elementType: true, elementRef: true } }) : [];
   for (const [adExtId, f] of byExt) f.sales = countClients(sale, paid.filter((e) => e.adExtId === adExtId));
   return ads.map((a) => {
     const m = byAd.get(a.id) || { spendUah: 0, impressions: 0, clicks: 0, linkClicks: 0 };

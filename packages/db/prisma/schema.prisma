@@ -257,6 +257,8 @@ model StepEvent {
   currency     String?
   orderId      String?  @map("order_id")
   isTest       Boolean  @default(false) @map("is_test")
+  /// Перевірка посилання роботом Meta, а не людина (lib/botClicks.js). У підрахунках не бере участі.
+  isBot        Boolean  @default(false) @map("is_bot")
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
@@ -282,6 +284,9 @@ model Click {
   placement     String?
   site          String?
   variant       String?
+  referrer      String?
+  /// Перевірка посилання роботом Meta (lib/botClicks.js).
+  isBot         Boolean  @default(false) @map("is_bot")
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 

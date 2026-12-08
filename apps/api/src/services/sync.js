@@ -7,6 +7,7 @@ const site = require('../channels/site');
 const flows = require('../channels/flows');
 const calendar = require('../channels/calendar');
 const { decrypt, scrub } = require('../lib/secrets');
+const { isBotReferrer, burstClickIds } = require('../lib/botClicks');
 
 const day = (s) => new Date(`${String(s).slice(0, 10)}T00:00:00.000Z`);
 // undefined = «джерело цього не передало»: наявне значення в базі не затирається.
@@ -109,16 +110,38 @@ async function syncSiteEvents(conn) {
         const base = { stepKey: String(e.step), ts: new Date(e.ts), personKey: e.visitor_id || null, clickId: e.click_id || null, variant: e.variant || null, adExtId, adSetExtId: src.adset_id || null, campaignExtId: src.campaign_id || null, utmSource: src.utm_source || first.utm_source || null, amount: e.amount ?? null, currency: e.currency || null, orderId: e.order_id ? String(e.order_id) : null, isTest: !!e.is_test };
         await db.stepEvent.upsert({ where: { projectId_elementType_elementRef_sourceId: { projectId: conn.projectId, elementType: 'site', elementRef: String(e.site), sourceId: String(e.id) } }, update: base, create: { ...base, projectId: conn.projectId, elementType: 'site', elementRef: String(e.site), sourceId: String(e.id) } });
         if (e.click_id && e.step === 'view') {
-          const click = { personKey: e.visitor_id || null, ts: new Date(e.ts), adExtId: src.ad_id || null, adSetExtId: src.adset_id || null, campaignExtId: src.campaign_id || null, utmSource: src.utm_source || null, utmContent: src.utm_content || null, placement: src.placement || null, site: String(e.site), variant: e.variant || null };
-          await db.click.upsert({ where: { projectId_clickId: { projectId: conn.projectId, clickId: String(e.click_id) } }, update: {}, create: { ...click, projectId: conn.projectId, clickId: String(e.click_id) } });
+          const referrer = src.referrer || null; const bot = isBotReferrer(referrer);
+          const click = { personKey: e.visitor_id || null, ts: new Date(e.ts), adExtId: src.ad_id || null, adSetExtId: src.adset_id || null, campaignExtId: src.campaign_id || null, utmSource: src.utm_source || null, utmContent: src.utm_content || null, placement: src.placement || null, site: String(e.site), variant: e.variant || null, referrer, isBot: bot };
+          // Позначку робота знімати не можна (її могла поставити й перевірка пачок), лише додати.
+          await db.click.upsert({ where: { projectId_clickId: { projectId: conn.projectId, clickId: String(e.click_id) } }, update: { ...(referrer ? { referrer } : {}), ...(bot ? { isBot: true } : {}) }, create: { ...click, projectId: conn.projectId, clickId: String(e.click_id) } });
         }
       }
       total += events.length; after = String(lastId);
       await db.connection.update({ where: { id: conn.id }, data: { cursor: after } });
       if (!hasMore || !events.length) break;
     }
-    return { sites: sites.length, events: total, cursor: after };
+    const bots = await markBotClicks(conn.projectId);
+    return { sites: sites.length, events: total, cursor: after, botClicks: bots };
   });
+}
+
+/**
+ * Перевірки посилань роботами Meta (lib/botClicks.js) → позначка `isBot` на переході й на всіх подіях сайту з тим самим
+ * кодом заходу. Події з позначкою в підрахунках не беруть участі. Пачки шукаємо за 30 днів: пачка може розірватися між двома синхронізаціями.
+ */
+async function markBotClicks(projectId) {
+  const since = new Date(Date.now() - 30 * 86400000);
+  const recent = await db.click.findMany({ where: { projectId, ts: { gte: since } }, select: { clickId: true, site: true, ts: true, isBot: true } });
+  const already = new Set(recent.filter((c) => c.isBot).map((c) => c.clickId));
+  const burst = [...burstClickIds(recent)].filter((id) => !already.has(id));
+  if (burst.length) await db.click.updateMany({ where: { projectId, clickId: { in: burst } }, data: { isBot: true } });
+  const events = await db.$executeRaw`
+    UPDATE step_events se SET is_bot = true
+    FROM clicks c
+    WHERE se.project_id = ${projectId} AND c.project_id = se.project_id AND c.click_id = se.click_id
+      AND c.is_bot = true AND se.is_bot = false AND se.element_type = 'site'`;
+  const total = await db.click.count({ where: { projectId, isBot: true } });
+  return { total, newBurst: burst.length, events: Number(events) || 0 };
 }
 
 /** Етапи ботів-воронок Flows: перелік етапів → елемент шляху, події → кроки з джерелом реклами. */
@@ -209,4 +232,4 @@ async function runProjectSync(projectId, { kinds = ['structure', 'insights', 'si
   return { connections: conns.length, results, resolvedClicks: Number(resolved) || 0, ok: results.every((r) => r.ok) };
 }
 
-module.exports = { runProjectSync, withRun, saveStructure, saveInsights, syncMetaStructure, syncMetaInsights, syncSiteEvents, syncFlowsStages, syncCalendar, resolveClicks };
+module.exports = { runProjectSync, withRun, saveStructure, saveInsights, syncMetaStructure, syncMetaInsights, syncSiteEvents, syncFlowsStages, syncCalendar, resolveClicks, markBotClicks };

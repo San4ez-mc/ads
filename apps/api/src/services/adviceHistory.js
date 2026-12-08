@@ -40,7 +40,7 @@ async function evaluate(project) {
     const from = new Date(`${log.createdAt.toISOString().slice(0, 10)}T00:00:00Z`);
     const sums = ad ? await db.insightDaily.groupBy({ by: ['currency'], where: { adId: ad.id, date: { gte: from } }, _sum: { spend: true } }) : [];
     const spendSince = round2(sums.reduce((a, r) => a + toUah(Number(r._sum.spend || 0), r.currency, project), 0));
-    const ev = await db.stepEvent.groupBy({ by: ['elementType', 'elementRef', 'stepKey'], where: { projectId: project.id, isTest: false, adExtId: log.adExtId, ts: { gte: log.createdAt } }, _count: { _all: true } });
+    const ev = await db.stepEvent.groupBy({ by: ['elementType', 'elementRef', 'stepKey'], where: { projectId: project.id, isTest: false, isBot: false, adExtId: log.adExtId, ts: { gte: log.createdAt } }, _count: { _all: true } });
     const salesSince = ev.filter((e) => sale.has(e.elementType, e.elementRef, e.stepKey)).reduce((a, e) => a + e._count._all, 0);
     const paused = !!ad && (ad.status === 'PAUSED' || ad.effectiveStatus === 'PAUSED');
     const before = log.snapshot || {};

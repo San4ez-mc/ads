@@ -44,7 +44,7 @@ router.get('/clients/candidates', asyncHandler(async (req, res) => {
   const since = new Date(Date.now() - 60 * 86400000);
   const linked = await db.client.findMany({ where: { projectId: req.project.id, personKey: { not: null } }, select: { personKey: true } });
   const taken = new Set(linked.map((c) => c.personKey));
-  const events = await db.stepEvent.findMany({ where: { projectId: req.project.id, isTest: false, ts: { gte: since }, elementType: { in: ['site', 'flows', 'calendar'] } }, orderBy: { ts: 'desc' }, take: 400 });
+  const events = await db.stepEvent.findMany({ where: { projectId: req.project.id, isTest: false, isBot: false, ts: { gte: since }, elementType: { in: ['site', 'flows', 'calendar'] } }, orderBy: { ts: 'desc' }, take: 400 });
   const free = events.filter((e) => e.personKey && !taken.has(e.personKey));
   const paid = free.filter((e) => sale.has(e.elementType, e.elementRef, e.stepKey));
   // Запис із бота видно двічі (етап бота й календар): лишаємо подію бота.

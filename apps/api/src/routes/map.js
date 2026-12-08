@@ -35,7 +35,7 @@ async function buildMapData(project, p, { all = false, bundleId = null } = {}) {
       SELECT element_type AS "type", element_ref AS "ref", step_key AS "step", ad_ext_id AS "ad",
              count(DISTINCT coalesce(person_key, source_id))::int AS "people", coalesce(sum(amount), 0)::float AS "amount"
       FROM step_events
-      WHERE project_id = ${project.id} AND is_test = false AND ts >= ${when.gte} AND ts < ${when.lt}
+      WHERE project_id = ${project.id} AND is_test = false AND is_bot = false AND ts >= ${when.gte} AND ts < ${when.lt}
       GROUP BY 1, 2, 3, 4`),
   ]);
 
