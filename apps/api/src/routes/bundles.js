@@ -18,7 +18,16 @@ const ELEMENT_TYPES = ['site', 'flows', 'calendar', 'instagram', 'manual'];
 const str = (v, max) => (v === undefined || v === null ? null : String(v).trim().slice(0, max) || null);
 const codeOf = (v) => { const c = String(v || '').trim().toUpperCase(); if (c && !/^[A-ZА-ЯІЇЄҐ0-9-]{1,12}$/.test(c)) throw new ValidationError('Код зв\'язки: до 12 літер, цифр або дефісів, без пробілів'); return c || null; };
 /** Чи належить кампанія зв'язці: «[A1]» у назві, без урахування регістру. */
-const inBundle = (campaignName, code) => !!code && String(campaignName || '').toUpperCase().includes(`[${String(code).toUpperCase()}]`);
+// Кампанія належить зв'язці, якщо в назві є «[код]» або назва починається з коду й роздільника («Q1 · Квіз…», «P1 - …»).
+// Другий варіант — бо кампанії в кабінеті назвали без дужок, а перейменування там власник не хоче (08.12.2026).
+const inBundle = (campaignName, code) => {
+  if (!code) return false;
+  const name = String(campaignName || '').trim().toUpperCase();
+  const c = String(code).trim().toUpperCase();
+  if (name.includes(`[${c}]`)) return true;
+  const rest = name.slice(c.length);
+  return name.startsWith(c) && /^\s*[·\-–—:|]/.test(rest);
+};
 
 // ── Аудиторії ──
 router.get('/audiences', asyncHandler(async (req, res) => {
