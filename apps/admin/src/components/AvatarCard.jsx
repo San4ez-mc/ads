@@ -1,0 +1,117 @@
+// Аватар — жива людина, для якої будується зв'язка: портрет, повний опис і кнопки «Проаналізувати», «Оживити опис», «Фото».
+import { useRef, useState } from 'react';
+import clsx from 'clsx';
+import { api } from '../api/client';
+
+export const FIELDS = [
+  ['occupation', 'Чим займається'], ['bio', 'Хто це і як минає день'], ['habits', 'Звички'], ['emotions', 'Що відчуває'],
+  ['pains', 'Що болить'], ['goals', 'Чого хоче'], ['objections', 'Чому може не купити'], ['triggers', 'Що змусить заплатити'], ['language', 'Як говорить'],
+];
+
+export function Face({ avatar, size = 40 }) {
+  const style = { width: size, height: size };
+  if (avatar?.photoUrl) return <img src={avatar.photoUrl} alt={avatar.name || ''} referrerPolicy="no-referrer" className="rounded-full object-cover bg-slate-800 shrink-0" style={style} />;
+  return <span aria-hidden="true" className="rounded-full bg-violet-900/60 text-violet-100 flex items-center justify-center shrink-0 font-medium" style={{ ...style, fontSize: size * 0.42 }}>{(avatar?.name || '?').trim().charAt(0).toUpperCase()}</span>;
+}
+
+function ContentNote({ content }) {
+  if (!content) return null;
+  const { cold, warm, hot } = content; const total = cold + warm + hot + content.other;
+  if (!total) return <div className="text-xs text-amber-200">У контент-плані (місяць назад і вперед) нема жодного поста для цієї людини: реклама стоїть сама.</div>;
+  return (
+    <div className="text-xs text-slate-400">
+      Постів для цієї людини за місяць назад і вперед: холодним <b className="text-slate-200">{cold}</b> · теплим <b className="text-slate-200">{warm}</b> · гарячим <b className="text-slate-200">{hot}</b>
+      {(!warm || !hot) && <span className="text-amber-200"> · бракує {[!warm && 'прогріву', !hot && 'постів перед покупкою'].filter(Boolean).join(' і ')}</span>}
+    </div>
+  );
+}
+
+export function AvatarForm({ avatar, onClose, onSaved }) {
+  const [f, setF] = useState(() => Object.fromEntries(['name', 'age', 'gender', ...FIELDS.map(([k]) => k)].map((k) => [k, avatar?.[k] ?? ''])));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setError(''); };
+  async function save(e) {
+    e.preventDefault();
+    if (!String(f.name).trim()) { setError('Як звати аватара?'); return; }
+    setBusy(true);
+    try { const r = avatar ? await api.patchAvatar(avatar.id, f) : await api.createAvatar(f); onSaved(r); } catch (err) { setError(err.message); setBusy(false); }
+  }
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-start justify-center overflow-y-auto p-4" onClick={onClose}>
+      <form role="dialog" aria-modal="true" aria-label="Аватар" noValidate onSubmit={save} className="card w-full max-w-3xl p-4 space-y-3 my-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2"><h2 className="font-medium">{avatar ? `Аватар: ${avatar.name}` : 'Новий аватар'}</h2><button type="button" className="btn-ghost !py-1 text-xs ml-auto" onClick={onClose}>Закрити</button></div>
+        <div className="grid gap-3 grid-cols-3">
+          <label className="lbl">Імʼя<input className="inp mt-1" value={f.name} onChange={set('name')} /></label>
+          <label className="lbl">Вік<input className="inp mt-1" inputMode="numeric" value={f.age} onChange={set('age')} /></label>
+          <label className="lbl">Стать<input className="inp mt-1" value={f.gender} onChange={set('gender')} /></label>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {FIELDS.map(([k, label]) => <label key={k} className="lbl">{label}<textarea rows={3} className="inp mt-1" value={f[k]} onChange={set(k)} /></label>)}
+        </div>
+        {error && <div role="alert" className="text-sm text-red-300">{error}</div>}
+        <button className="btn-primary" disabled={busy}>{busy ? 'Зберігаю…' : 'Зберегти'}</button>
+      </form>
+    </div>
+  );
+}
+
+export default function AvatarCard({ avatar, bundleId, canEdit, walking, onEdit, onChanged }) {
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState('');
+  const file = useRef(null);
+  const run = async (name, fn, done) => {
+    setBusy(name); setMsg('');
+    try { await fn(); if (done) setMsg(done); await onChanged(); } catch (e) { setMsg(e.message); } finally { setBusy(''); }
+  };
+  const working = avatar.working || [];
+  const upload = (e) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    // Зменшуємо в браузері: фото з телефона важить мегабайти, а на карті воно маленьке.
+    run('photo', async () => {
+      const img = await createImageBitmap(f);
+      const side = Math.min(img.width, img.height); const c = document.createElement('canvas'); c.width = c.height = Math.min(768, side);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
+      await api.avatarPhoto(avatar.id, c.toDataURL('image/jpeg', 0.85));
+    });
+  };
+  const filled = FIELDS.filter(([k]) => avatar[k]);
+  return (
+    <div className="flex flex-col md:flex-row gap-3 p-3">
+      <div className="shrink-0 flex md:flex-col items-center gap-2 md:w-32">
+        {avatar.photoUrl
+          ? <img src={avatar.photoUrl} alt={avatar.name} referrerPolicy="no-referrer" className="w-24 h-24 md:w-32 md:h-32 rounded-xl object-cover bg-slate-800" />
+          : <div className="w-24 h-24 md:w-32 md:h-32 rounded-xl bg-violet-900/40 flex items-center justify-center text-center text-xs text-violet-200 p-2">{working.includes('portrait') ? 'Малюю портрет…' : 'Фото ще нема'}</div>}
+        {canEdit && (
+          <div className="flex flex-wrap justify-center gap-x-2 text-[11px]">
+            <button type="button" className="text-brand-light hover:underline" disabled={!!busy || working.includes('portrait')} onClick={() => run('portrait', () => api.avatarPortrait(avatar.id), 'Портрет малюється, близько хвилини.')}>Намалювати</button>
+            <button type="button" className="text-brand-light hover:underline" disabled={!!busy} onClick={() => file.current.click()}>Своє фото</button>
+            <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={upload} aria-label={`Фото для ${avatar.name}`} />
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-base font-semibold">{avatar.name}</h2>
+          <span className="text-sm text-slate-400">{[avatar.age && `${avatar.age} р.`, avatar.gender].filter(Boolean).join(' · ')}</span>
+          {!avatar.linked && <span className="text-[11px] text-amber-200" title="Натисніть «Синхронізувати з контент-платформою»">ще нема в контент-платформі</span>}
+          {canEdit && (
+            <span className="flex flex-wrap gap-2 ml-auto">
+              {bundleId && <button type="button" className="btn-primary !py-1 text-xs" disabled={!!busy || walking} onClick={() => run('walk', () => api.analyzeAvatar(avatar.id, { bundleId }), `${avatar.name} проходить зв'язку. Коментарі зʼявляться під кроками за 1–2 хвилини.`)}>{walking || busy === 'walk' ? 'Проходить зв\'язку…' : 'Проаналізувати'}</button>}
+              {!avatar.complete && <button type="button" className="btn-ghost !py-1 text-xs" disabled={!!busy || working.includes('profile')} onClick={() => run('profile', () => api.avatarProfile(avatar.id), 'Дописую опис: звички, емоції, заперечення. Близько хвилини.')}>{working.includes('profile') ? 'Оживляю…' : 'Оживити опис'}</button>}
+              <button type="button" className="btn-ghost !py-1 text-xs" onClick={() => onEdit(avatar)}>Редагувати</button>
+            </span>
+          )}
+        </div>
+        {filled.length ? (
+          <dl className="grid gap-x-5 gap-y-1 text-[13px] leading-snug md:grid-cols-2 xl:grid-cols-3">
+            {filled.map(([k, label]) => <div key={k}><dt className="text-[11px] uppercase tracking-wide text-slate-500">{label}</dt><dd className={clsx('whitespace-pre-wrap', k === 'emotions' ? 'text-violet-200' : k === 'objections' ? 'text-rose-200' : 'text-slate-200')}>{avatar[k]}</dd></div>)}
+          </dl>
+        ) : <p className="text-sm text-slate-400 whitespace-pre-wrap">{avatar.description || 'Опису ще нема. Натисніть «Оживити опис»: зʼявляться звички, емоції й заперечення.'}</p>}
+        <ContentNote content={avatar.content} />
+        {(msg || avatar.lastError) && <div role="status" className="text-xs text-amber-200">{msg || avatar.lastError}</div>}
+      </div>
+    </div>
+  );
+}

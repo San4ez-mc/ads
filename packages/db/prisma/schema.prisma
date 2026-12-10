@@ -51,6 +51,8 @@ model Project {
   experiments Experiment[]
   creativeNotes CreativeNote[]
   proposals   Proposal[]
+  mapComments MapComment[]
+  manualSales ManualSale[]
 
   @@map("projects")
 }
@@ -294,7 +296,8 @@ model Click {
   @@map("clicks")
 }
 
-// Аудиторія: сам опис (болі, цілі) живе в Persona контент-платформи; тут лише рекламні налаштування.
+// Аудиторія = «аватар клієнта»: жива людина з фото, звичками, емоціями й запереченнями плюс рекламні налаштування.
+// Ті самі поля має Persona контент-платформи; «Синхронізувати» переносить їх в обидва боки (lib/avatars.js).
 model Audience {
   id                String   @id @default(cuid())
   projectId         String   @map("project_id")
@@ -302,12 +305,93 @@ model Audience {
   name              String
   description       String?  @db.Text
   targeting         Json     @default("{}")
+  age               Int?
+  gender            String?
+  occupation        String?  @db.Text
+  bio               String?  @db.Text
+  habits            String?  @db.Text
+  emotions          String?  @db.Text
+  pains             String?  @db.Text
+  goals             String?  @db.Text
+  triggers          String?  @db.Text
+  objections        String?  @db.Text
+  language          String?  @db.Text
+  /// Адреса портрета: власний (/api/avatar-photo/...) або з контент-платформи.
+  photoUrl          String?  @map("photo_url") @db.Text
+  photoData         Bytes?   @map("photo_data")
+  photoKey          String?  @map("photo_key")
   createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at")
 
-  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   bundles Bundle[]
+  runs    AvatarRun[]
 
   @@map("audiences")
+}
+
+// Коментар під кроком зв'язки на карті. Коментарі аватарів сюди не пишуться: вони живуть у проходженнях (AvatarRun).
+model MapComment {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  bundleId  String?  @map("bundle_id")
+  /// Крок: ad | site:<ref> | flows:<ref> | sale | general
+  column    String   @default("general")
+  /// owner | ai
+  author    String   @default("owner")
+  text      String   @db.Text
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, bundleId])
+  @@map("map_comments")
+}
+
+// Продажі, які власник вносить просто кількістю з коментарем (без картки клієнта).
+model ManualSale {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  bundleId  String   @map("bundle_id")
+  qty       Int
+  /// Загальна сума в гривнях.
+  amount    Decimal  @default(0) @db.Decimal(14, 2)
+  note      String?  @db.Text
+  soldAt    DateTime @map("sold_at") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, soldAt])
+  @@map("manual_sales")
+}
+
+// Звернення до «мозку» аватара (воронка Flows ads-avatar): проходження шляху, жива картка або портрет.
+model AvatarRun {
+  id         String    @id @default(cuid())
+  projectId  String    @map("project_id")
+  audienceId String    @map("audience_id")
+  bundleId   String?   @map("bundle_id")
+  /// walk | profile | portrait
+  task       String
+  /// running | done | error
+  status     String    @default("running")
+  /// Одноразовий ключ, з яким воронка вертає відповідь.
+  token      String    @unique
+  /// Кроки шляху, які показали аватару (текст і картинки на той момент).
+  steps      Json      @default("[]")
+  result     Json?
+  warnings   Json      @default("[]")
+  error      String?   @db.Text
+  createdAt  DateTime  @default(now()) @map("created_at")
+  finishedAt DateTime? @map("finished_at")
+
+  audience Audience @relation(fields: [audienceId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([audienceId, createdAt])
+  @@map("avatar_runs")
 }
 
 // Зв'язка: аудиторія × обіцянка × шлях × креативи + правило тесту.

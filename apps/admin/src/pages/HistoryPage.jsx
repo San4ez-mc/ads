@@ -79,35 +79,35 @@ function Card({ x, parent, canEdit, onEdit, onCopy, reload }) {
   const run = async (fn) => { setError(''); try { await fn(); await reload(); } catch (e) { setError(e.message); } };
   const open = x.status === 'planned' || x.status === 'running';
   return (
-    <article className="card p-4 space-y-3">
+    <article className="card px-3 py-2 space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs px-2 py-0.5 rounded bg-slate-800">{x.code}</span>
-        <h2 className="font-medium">{x.title}</h2>
+        <h2 className="text-sm font-medium">{x.title}</h2>
         <span className={clsx('text-xs px-2 py-0.5 rounded-md', cls)}>{label}</span>
         <span className="text-xs text-slate-500 ml-auto">{x.dateFrom ? `${x.dateFrom} – ${x.dateTo || 'зараз'}` : x.budgetUah ? `бюджет ${fmt.money(x.budgetUah)}` : ''}</span>
       </div>
-      {x.changed && <div className="text-sm"><span className="text-slate-500">Що змінено{parent ? ` порівняно з ${parent.code}` : ''}: </span>{x.changed}</div>}
-      {x.hypothesis && <div className="text-sm text-slate-400">{x.hypothesis}</div>}
-      <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+      {x.changed && <div className="text-xs"><span className="text-slate-500">Що змінено{parent ? ` порівняно з ${parent.code}` : ''}: </span>{x.changed}</div>}
+      {x.hypothesis && <div className="text-xs text-slate-400">{x.hypothesis}</div>}
+      <dl className="grid gap-x-4 text-xs sm:grid-cols-2 xl:grid-cols-3">
         {FIELDS.filter(([k]) => x[k]).map(([k, name]) => <div key={k} className="flex gap-2"><dt className="text-slate-500 shrink-0 w-24">{name}</dt><dd className="min-w-0">{x[k]}</dd></div>)}
       </dl>
       {r && (
-        <div className="rounded-lg bg-slate-950/60 p-3 space-y-2">
-          {r.clients !== undefined && <div className="text-base">{r.clients ? <>Ціна клієнта <b>{fmt.money(r.clientCost)}</b> · клієнтів {fmt.int(r.clients)} · дохід {fmt.money(r.revenue)}</> : <span className="text-slate-400">Клієнтів ще нема: переможця визначати рано</span>}</div>}
-          <div className="text-sm">Витрачено <b>{fmt.money(r.spend)}</b> · покази {fmt.int(r.impressions)} · переходи {fmt.int(r.linkClicks)}{r.linkClicks ? ` · ${fmt.money2(r.spend / r.linkClicks)} за перехід` : ''}</div>
+        <div className="rounded-lg bg-slate-950/60 px-2 py-1.5 space-y-1 text-xs">
+          {r.clients !== undefined && <div className="text-sm">{r.clients ? <>Ціна клієнта <b>{fmt.money(r.clientCost)}</b> · клієнтів {fmt.int(r.clients)} · дохід {fmt.money(r.revenue)}</> : <span className="text-slate-400">Клієнтів ще нема: переможця визначати рано</span>}</div>}
+          <div className="text-xs">Витрачено <b>{fmt.money(r.spend)}</b> · покази {fmt.int(r.impressions)} · переходи {fmt.int(r.linkClicks)}{r.linkClicks ? ` · ${fmt.money2(r.spend / r.linkClicks)} за перехід` : ''}</div>
           {r.steps?.length > 0 && <div className="flex flex-wrap gap-2">{r.steps.map((s) => <div key={`${s.element}|${s.title}`} className="rounded-md border border-slate-800 px-2 py-1 text-xs"><span className="text-slate-500">{s.element}: </span>{s.title} <b>{fmt.int(s.people)}</b>{s.people ? <span className="text-slate-500"> · {fmt.money(r.spend / s.people)}</span> : null}</div>)}</div>}
           {r.note && <div className="text-xs text-slate-400">{r.note}</div>}
         </div>
       )}
-      {x.conclusion && <div className="text-sm"><span className="text-slate-500">Висновок: </span>{x.conclusion}</div>}
+      {x.conclusion && <div className="text-xs"><span className="text-slate-500">Висновок: </span>{x.conclusion}</div>}
       {error && <div className="text-sm text-red-300">{error}</div>}
       {canEdit && (closing ? <Close x={x} onDone={() => { setClosing(false); reload(); }} onCancel={() => setClosing(false)} /> : (
         <div className="flex flex-wrap gap-2">
-          {x.status === 'planned' && <button className="btn-primary !py-1.5" onClick={() => run(() => api.patchExperiment(x.id, { status: 'running' }))}>Почали тестувати</button>}
-          {x.status === 'running' && <button className="btn-primary !py-1.5" onClick={() => setClosing(true)}>Закрити з висновком</button>}
-          {open && <button className="btn-ghost !py-1.5" onClick={() => onEdit(x)}>Редагувати</button>}
-          <button className="btn-ghost !py-1.5" onClick={() => onCopy(x)}>Новий варіант на основі цього</button>
-          {x.status === 'planned' && <button className="btn-ghost !py-1.5 ml-auto" onClick={() => run(() => api.deleteExperiment(x.id))}>Прибрати</button>}
+          {x.status === 'planned' && <button className="btn-primary !py-1 text-xs" onClick={() => run(() => api.patchExperiment(x.id, { status: 'running' }))}>Почали тестувати</button>}
+          {x.status === 'running' && <button className="btn-primary !py-1 text-xs" onClick={() => setClosing(true)}>Закрити з висновком</button>}
+          {open && <button className="btn-ghost !py-1 text-xs" onClick={() => onEdit(x)}>Редагувати</button>}
+          <button className="btn-ghost !py-1 text-xs" onClick={() => onCopy(x)}>Новий варіант на основі цього</button>
+          {x.status === 'planned' && <button className="btn-ghost !py-1 text-xs ml-auto" onClick={() => run(() => api.deleteExperiment(x.id))}>Прибрати</button>}
         </div>
       ))}
     </article>
@@ -133,7 +133,7 @@ export default function HistoryPage() {
   shown.sort((a, b) => (order[a.status] ?? 2) - (order[b.status] ?? 2) || ((order[a.status] ?? 2) === 2 ? String(b.dateTo).localeCompare(String(a.dateTo)) : a.code.localeCompare(b.code, 'uk', { numeric: true })));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-medium">Історія тестів</h1>
         <div className="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-1" role="group" aria-label="Які тести показати">{FILTERS.map(([k, label]) => <button key={k} aria-pressed={filter === k} className={clsx('btn !py-1', filter === k ? 'bg-brand/20 text-brand-light' : 'text-slate-300 hover:bg-slate-800')} onClick={() => setFilter(k)}>{label}</button>)}</div>

@@ -20,9 +20,12 @@ async function check(baseUrl, key, slugs) {
 
 const fetchFunnels = async (baseUrl, key, slugs) => (await call(baseUrl, key, `/funnels?slugs=${q(slugs)}`)).funnels || [];
 
+/** Тексти бота по порядку: те, що бачить людина (для проходження аватаром). */
+const fetchScript = async (baseUrl, key, slugs) => (await call(baseUrl, key, `/script?slugs=${q(slugs)}`)).funnels || [];
+
 async function fetchEvents(baseUrl, key, slugs, after, limit = 1000) {
   const d = await call(baseUrl, key, `/events?slugs=${q(slugs)}&limit=${limit}${after ? `&after=${encodeURIComponent(after)}` : ''}`);
   return { events: d.events || [], next: d.next || after || null, hasMore: !!d.hasMore };
 }
 
-module.exports = { check, fetchFunnels, fetchEvents };
+module.exports = { check, fetchFunnels, fetchEvents, fetchScript };

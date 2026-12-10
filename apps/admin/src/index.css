@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Власник просив щільніше: один розмір шрифту зменшує всі відступи й тексти разом. */
+html { font-size: 14px; }
 body { @apply bg-slate-950 text-slate-100; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }

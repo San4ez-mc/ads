@@ -18,7 +18,8 @@ export const useAuthStore = create((set, get) => ({
   setProject(id) { write(id); set({ currentProjectId: id }); },
 
   async fetchMe() {
-    set({ isLoading: true });
+    // Повторний виклик (нові проєкти, зміна режиму) не має гасити весь екран.
+    if (!get().isAuthenticated) set({ isLoading: true });
     try {
       const res = await fetch('/me', { credentials: 'include' });
       if (!res.ok) throw new Error('unauthenticated');

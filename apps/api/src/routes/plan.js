@@ -12,14 +12,15 @@ const { verdict, LABEL } = require('../lib/verdict');
 const { rulesOf } = require('../lib/rules');
 const { round2 } = require('../lib/money');
 const { withPain, PAINS } = require('../lib/pains');
+const { publicAvatar } = require('../lib/avatars');
 
 const router = express.Router();
 
-router.get('/map/plan', asyncHandler(async (req, res) => {
-  const p = period(req.query);
-  const project = req.project;
+/** Зв'язки з креативами, шляхом і цифрами. Їх читають план, карта й аналітика. */
+async function buildPlan(project, query) {
+  const p = period(query);
   const data = await buildMapData(project, p, { all: true });
-  const where = { projectId: project.id, ...(req.query.bundle ? { id: String(req.query.bundle) } : {}) };
+  const where = { projectId: project.id, ...(query.bundle ? { id: String(query.bundle) } : {}) };
   const bundles = await db.bundle.findMany({ where, include: { audience: true }, orderBy: { createdAt: 'asc' } });
   const meta = await db.connection.count({ where: { projectId: project.id, channel: 'meta', secretRead: { not: null } } });
 
@@ -29,7 +30,7 @@ router.get('/map/plan', asyncHandler(async (req, res) => {
   const byId = new Map(creatives.map((c) => [c.id, c]));
 
   const elByKey = new Map(data.elements.map((e) => [e.key, e]));
-  const allAds = data.campaigns.flatMap((c) => c.adSets.flatMap((s) => s.ads.map((a) => ({ ...a, campaign: c.name }))));
+  const allAds = data.campaigns.flatMap((c) => c.adSets.flatMap((s) => s.ads.map((a) => ({ ...a, campaign: c.name, adSetId: s.id, adSetName: s.name, adSetBudget: s.dailyBudget }))));
   const target = data.target;
 
   const lanes = bundles.map((b) => {
@@ -48,18 +49,23 @@ router.get('/map/plan', asyncHandler(async (req, res) => {
     const planned = ids.map((id) => byId.get(id)).filter(Boolean);
     const spend = ads.reduce((s, a) => s + a.spend, 0); const sales = ads.reduce((s, a) => s + a.sales, 0);
     const revenue = ads.reduce((s, a) => s + a.revenue, 0); const upsell = ads.reduce((s, a) => s + (a.upsellRevenue || 0), 0);
-    const state = hasAds ? verdict({ spend, sales, target, rules: rulesOf(req.project) }) : 'none';
+    const state = hasAds ? verdict({ spend, sales, target, rules: rulesOf(project) }) : 'none';
     return {
-      bundle: { id: b.id, name: b.name, code: b.code, status: b.status, promise: b.promise, angle: b.angle, hypothesis: b.hypothesis, audience: b.audience ? { id: b.audience.id, name: b.audience.name } : null, testBudgetUsd: b.testBudgetUsd === null ? null : Number(b.testBudgetUsd) },
+      bundle: { id: b.id, name: b.name, code: b.code, status: b.status, product: b.product, promise: b.promise, angle: b.angle, hypothesis: b.hypothesis, path: b.path, creativeIds: Array.isArray(b.creativeIds) ? b.creativeIds : [], stopRule: b.stopRule, verdict: b.verdict, audience: publicAvatar(b.audience), testBudgetUsd: b.testBudgetUsd === null ? null : Number(b.testBudgetUsd) },
       creatives: planned, creativeIds: ids, missingCreatives: ids.length - planned.length,
       ads, path,
-      metrics: { hasAds, spend: round2(spend), sales, revenue: round2(revenue), upsellRevenue: round2(upsell), saleCost: sales ? round2(spend / sales) : null, state, stateLabel: hasAds ? LABEL[state] : 'ще нема даних з реклами' },
+      metrics: { hasAds, impressions: ads.reduce((s, a) => s + (a.impressions || 0), 0), linkClicks: ads.reduce((s, a) => s + (a.linkClicks || 0), 0), spend: round2(spend), sales, revenue: round2(revenue), upsellRevenue: round2(upsell), saleCost: sales ? round2(spend / sales) : null, state, stateLabel: hasAds ? LABEL[state] : 'ще нема даних з реклами' },
     };
   });
   // Спершу зв'язки, де реклама справді крутиться (більші витрати вище), потім чернетки: карта показує перші дві
   // зв'язки на екрані, і власник бачив прочерки чернеток замість живих цифр (08.12.2026).
   lanes.sort((a, b) => (b.metrics.hasAds - a.metrics.hasAds) || (b.metrics.spend - a.metrics.spend));
-  res.json({ ok: true, data: { from: p.from, to: p.to, target, metaConnected: meta > 0, contentConnected, contentError, lanes } });
+  return { from: p.from, to: p.to, target, metaConnected: meta > 0, contentConnected, contentError, lanes, map: data };
+}
+
+router.get('/map/plan', asyncHandler(async (req, res) => {
+  const { map, ...out } = await buildPlan(req.project, req.query);
+  res.json({ ok: true, data: out });
 }));
 
 /** Карта креативів: усі креативи контент-платформи, згруповані за аудиторією (персоною) і болем, з позначкою, у яких воронках вони вже стоять. */
@@ -97,3 +103,4 @@ router.get('/map/creatives', asyncHandler(async (req, res) => {
 }));
 
 module.exports = router;
+module.exports.buildPlan = buildPlan;

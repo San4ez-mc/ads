@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { api } from '../api/client';
-import { CreativesMapView } from './MapPage';
+import CreativesMap from '../components/CreativesMap';
 import CreativeNote from '../components/CreativeNote';
 
 const STATUS = { draft: 'чернетка', scheduled: 'заплановано', published: 'у роботі', archived: 'в архіві' };
@@ -83,7 +83,7 @@ export default function CreativesPage() {
       {[[false, 'Список і замовлення'], [true, 'За аудиторіями й болями']].map(([k, label]) => <button key={label} aria-pressed={asMap === k} className={clsx('btn !py-1', asMap === k ? 'bg-brand/20 text-brand-light' : 'text-slate-300 hover:bg-slate-800')} onClick={() => setParams(k ? { view: 'map' } : {})}>{label}</button>)}
     </div>
   );
-  if (asMap) return <div className="space-y-3">{switcher}<CreativesMapView /></div>;
+  if (asMap) return <div className="space-y-3">{switcher}<CreativesMap /></div>;
   return (
     <div className="space-y-5">
       {switcher}

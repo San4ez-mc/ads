@@ -4,19 +4,16 @@ import { useAuthStore } from './stores/authStore';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import NoAccess from './pages/NoAccess';
-import MapPage from './pages/MapPage';
+import BoardPage from './pages/BoardPage';
+import AnalyticsPage from './pages/AnalyticsPage';
 import AdsPage from './pages/AdsPage';
-import BundlesPage from './pages/BundlesPage';
-import AdvicePage from './pages/AdvicePage';
 import CreativesPage from './pages/CreativesPage';
-import ClientsPage from './pages/ClientsPage';
 import ConnectionsPage from './pages/ConnectionsPage';
 import JournalPage from './pages/JournalPage';
 import SitesPage from './pages/SitesPage';
 import SettingsPage from './pages/SettingsPage';
 import LaunchPage from './pages/LaunchPage';
 import HistoryPage from './pages/HistoryPage';
-import ProposalsPage from './pages/ProposalsPage';
 
 function ProtectedShell({ children }) {
   const { isLoading, isAuthenticated, projects } = useAuthStore();
@@ -34,12 +31,9 @@ export default function App() {
       <ProtectedShell>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/" element={<MapPage />} />
-            <Route path="/advice" element={<AdvicePage />} />
-            <Route path="/proposals" element={<ProposalsPage />} />
+            <Route path="/" element={<BoardPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/creatives" element={<CreativesPage />} />
-            <Route path="/clients" element={<ClientsPage />} />
-            <Route path="/bundles" element={<BundlesPage />} />
             <Route path="/launch" element={<LaunchPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/ads" element={<AdsPage />} />
