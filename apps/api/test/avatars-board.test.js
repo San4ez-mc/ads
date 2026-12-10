@@ -93,18 +93,20 @@ test('злиття: порожнє не затирає заповнене, пр�
   assert.deepStrictEqual(r.push, { pains: 'тут' });
 });
 
-test('синхронізація: проєкт KIRO зʼявляється тут, аватари летять в обидва боки', async () => {
+test('синхронізація: проєкт KIRO звʼязується за назвою, чужі проєкти не тягнуться, аватари летять в обидва боки', async () => {
+  await db.project.create({ data: { name: 'АвТест KIRO', slug: `selftest-av-kiro`, apiKey: `ads_avk_${Date.now()}` } });
+  c2.projects.push({ id: 'c2-client', name: 'АвТест клієнт TG1' });
   const r = await call('POST', '/avatars/sync');
   assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-  assert.deepStrictEqual(r.json.data.projects.createdHere, ['АвТест KIRO']);
+  assert.deepStrictEqual(r.json.data.projects.linked, ['АвТест KIRO']);
+  assert.strictEqual(await db.project.count({ where: { name: 'АвТест клієнт TG1' } }), 0, 'проєкт клієнта не зʼявився в рекламі');
   const kiro = await db.project.findFirst({ where: { name: 'АвТест KIRO' } });
   assert.strictEqual(kiro.content2ProjectId, 'c2-kiro');
-  assert.strictEqual(kiro.dryRun, true, 'новий проєкт у режимі «проба»');
   const here = await db.audience.findMany({ where: { projectId: project.id } });
   assert.deepStrictEqual(here.map((a) => a.name).sort(), ['Максим', 'Тетяна']);
   assert.ok(c2.personas.find((p) => p.name === 'Тетяна' && p.pains === 'Звіти руками'), 'Тетяна поїхала в контент-платформу');
   const again = await call('POST', '/avatars/sync');
-  assert.strictEqual(again.json.data.projects.createdHere.length, 0, 'повтор нічого не дублює');
+  assert.strictEqual(again.json.data.projects.linked.length, 0, 'повтор нічого не дублює');
   assert.strictEqual(await db.audience.count({ where: { projectId: project.id } }), 2);
 });
 

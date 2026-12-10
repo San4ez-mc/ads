@@ -1,6 +1,5 @@
-// «Синхронізувати з контент-платформою»: ті самі проєкти і ті самі аватари з обох боків.
+// «Синхронізувати з контент-платформою»: проєкти реклами є й там, а аватари в них однакові з обох боків.
 // Нічого не видаляє. Порожнє не затирає заповнене (lib/avatars.js → merge).
-const crypto = require('node:crypto');
 const { db } = require('@ads/db');
 const c2 = require('../channels/content2');
 const { decrypt, scrub } = require('../lib/secrets');
@@ -21,7 +20,11 @@ async function ensureConnection(project, c2ProjectId, base) {
   return db.connection.create({ data: { projectId: project.id, channel: 'content2', name: 'Контент-платформа', externalId: base.externalId, secretRead: base.secretRead, config: { projectId: c2ProjectId }, status: 'ok', lastCheckAt: new Date() } });
 }
 
-/** Проєкти: чого нема тут — створюємо тут, чого нема там — створюємо там. */
+/**
+ * Проєкти реклами і контент-платформи. Звʼязуємо за назвою; чого нема там — створюємо там.
+ * Назад не тягнемо: у контент-платформі живуть проєкти клієнтів і тестові, яким у рекламі не місце (10.12.2026).
+ * Щоб додати проєкт у рекламу, його створюють тут («+ Новий проєкт») з тією ж назвою, і синхронізація їх звʼяже.
+ */
 async function syncProjects(base, baseC2Id, actor) {
   const url = base.externalId; const key = decrypt(base.secretRead);
   const remote = await c2.projects(url, key);
@@ -29,24 +32,16 @@ async function syncProjects(base, baseC2Id, actor) {
   const conns = await db.connection.findMany({ where: { channel: 'content2' } });
   const linkOf = new Map(local.map((p) => [p.id, c2IdOf(p, conns.find((c) => c.projectId === p.id))]));
   const taken = new Set([...linkOf.values()].filter(Boolean));
-  const out = { linked: [], createdHere: [], createdThere: [], errors: [] };
+  const out = { linked: [], createdThere: [], errors: [] };
 
   for (const r of remote) {
     if (taken.has(r.id)) continue;
     const same = local.find((p) => !linkOf.get(p.id) && norm(p.name) === norm(r.name));
-    if (same) {
-      await db.project.update({ where: { id: same.id }, data: { content2ProjectId: r.id } });
-      await ensureConnection(same, r.id, base);
-      linkOf.set(same.id, r.id); out.linked.push(same.name);
-    } else {
-      const slug = `c2-${crypto.randomBytes(4).toString('hex')}`;
-      // Новий проєкт отримує стандартні запобіжники: режим «проба», самостійність 0, ліміт 10 доларів.
-      const p = await db.project.create({ data: { name: r.name, slug, apiKey: `ads_${crypto.randomBytes(24).toString('hex')}`, content2ProjectId: r.id } });
-      await ensureConnection(p, r.id, base);
-      await logAction(p.id, actor, 'project_created', { after: { name: r.name, from: 'content2' } });
-      out.createdHere.push(r.name);
-    }
-    taken.add(r.id);
+    if (!same) continue;
+    await db.project.update({ where: { id: same.id }, data: { content2ProjectId: r.id } });
+    await ensureConnection(same, r.id, base);
+    await logAction(same.id, actor, 'project_linked', { after: { content2: r.name } });
+    linkOf.set(same.id, r.id); taken.add(r.id); out.linked.push(same.name);
   }
 
   const remoteIds = new Set(remote.map((r) => r.id));

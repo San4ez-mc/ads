@@ -359,10 +359,8 @@ export default function BoardPage() {
     try {
       const r = await api.syncAvatars();
       const sum = (k) => r.avatars.reduce((n, x) => n + (Array.isArray(x[k]) ? x[k].length : x[k] || 0), 0);
-      const made = r.projects?.createdHere?.length || 0;
-      setSyncMsg([`Синхронізовано. Сюди прийшло аватарів: ${sum('toAds')}, в контент-платформу пішло: ${sum('toContent')}, оновлено: ${sum('updatedHere') + sum('updatedThere')}.`, made ? `Нові проєкти: ${r.projects.createdHere.join(', ')} (перемикач угорі після оновлення сторінки).` : '', r.errors.join(' ')].filter(Boolean).join(' '));
+      setSyncMsg([`Синхронізовано. Сюди прийшло аватарів: ${sum('toAds')}, в контент-платформу пішло: ${sum('toContent')}, оновлено: ${sum('updatedHere') + sum('updatedThere')}.`, r.projects?.linked?.length ? `Звʼязано проєкти: ${r.projects.linked.join(', ')}.` : '', r.errors.join(' ')].filter(Boolean).join(' '));
       await load();
-      if (made) await useAuthStore.getState().fetchMe();
     } catch (e) { setSyncMsg(e.message); } finally { setSyncing(false); }
   }
 
