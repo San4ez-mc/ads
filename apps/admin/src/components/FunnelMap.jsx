@@ -336,7 +336,7 @@ export default function FunnelMap({ query, who, version, tools, bundles, bundleI
             </div>
           )}
         </div>
-        <button type="button" className="self-center text-xs text-brand-light hover:underline" onClick={() => document.getElementById('under-map')?.scrollIntoView({ behavior: 'smooth' })}>Далі: аватари, коментарі та історія ↓</button>
+        <button type="button" className="self-center text-xs text-brand-light hover:underline" onClick={() => document.getElementById('under-map')?.scrollIntoView({ behavior: 'smooth' })}>Далі: зв'язки, кроки та коментарі ↓</button>
       </section>
     </EditBundleContext.Provider>
   );

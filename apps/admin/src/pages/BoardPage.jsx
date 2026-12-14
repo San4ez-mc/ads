@@ -1,5 +1,5 @@
-// «Карта» — головний робочий екран. Зверху візуальна карта воронок (components/FunnelMap), під нею на кожну зв'язку: жива людина (аватар) → таблиця її шляху (реклама, сайт, бот,
-// продаж) → під кожним кроком коментарі аватара, платформи й власника → нижче історія: що припускали і як перевірили.
+// «Карта» — головний робочий екран. Зверху візуальна карта воронок (components/FunnelMap). Під нею — короткий список
+// зв'язок для порівняння і ОДНА вибрана: людина (аватар) → кроки рядками (крок, скільки людей, що заважає) → історія.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
@@ -93,15 +93,16 @@ function AddComment({ bundleId, column, reload }) {
 }
 
 function Comments({ list, bundleId, column, canEdit, reload }) {
+  const LIMIT = 2;
   const [all, setAll] = useState(false);
   // Спершу ваші, потім платформи, потім аватарів у порядку проходження; закриті — вниз.
   const rank = { owner: 0, ai: 1, avatar: 2 };
   const sorted = [...list].sort((a, b) => (a.done || a.status === 'done' ? 1 : 0) - (b.done || b.status === 'done' ? 1 : 0) || rank[a.who] - rank[b.who]);
-  const shown = all ? sorted : sorted.slice(0, 5);
+  const shown = all ? sorted : sorted.slice(0, LIMIT);
   return (
     <div className="space-y-1.5">
       <ul className="space-y-1.5">{shown.map((c) => <Comment key={c.id} c={c} canEdit={canEdit} reload={reload} />)}</ul>
-      {sorted.length > 5 && <button type="button" className="text-xs text-brand-light hover:underline" onClick={() => setAll(!all)}>{all ? 'Показати менше' : `Ще ${sorted.length - 5}`}</button>}
+      {sorted.length > LIMIT && <button type="button" className="text-xs text-brand-light hover:underline" onClick={() => setAll(!all)}>{all ? 'Показати менше' : `Ще ${sorted.length - LIMIT}`}</button>}
       {canEdit && <div><AddComment bundleId={bundleId} column={column} reload={reload} /></div>}
     </div>
   );
@@ -146,23 +147,41 @@ function AdCell({ lane, canApprove, canEdit, onEditAd, onEditBundle }) {
   );
 }
 
-function StepsCell({ col }) {
-  const steps = [...(col.steps || [])].sort((a, b) => a.order - b.order).filter((s) => s.branch !== 'side');
+const mainSteps = (col) => [...(col.steps || [])].sort((a, b) => a.order - b.order).filter((s) => s.branch !== 'side');
+
+/** Крок, на якому відсіюється найбільша частка людей. Менше 20 людей на вході — ще не висновок. */
+function worstStep(cols) {
+  let worst = null;
+  for (const col of cols) {
+    let prev = null;
+    for (const s of mainSteps(col)) {
+      if (prev >= 20 && s.people !== null) { const pct = s.people / prev; if (!worst || pct < worst.pct) worst = { key: `${col.key}:${s.key}`, pct }; }
+      if (s.people) prev = s.people;
+    }
+  }
+  return worst?.key;
+}
+
+function StepsCell({ col, worst }) {
+  const steps = mainSteps(col);
+  if (!steps.length) return <div className="text-sm text-slate-500">{col.type === 'note' ? 'Дані не підключені' : 'Кроків ще нема'}</div>;
+  if (steps.every((s) => s.people === null)) return <div className="text-sm text-slate-500">Даних ще нема</div>;
   let prev = null;
   return (
-    <div className="text-xs space-y-0.5">
-      {col.note && <div className="text-slate-400 mb-1">{col.note}</div>}
-      {steps.length ? steps.map((s) => {
+    <div className="space-y-1">
+      {steps.map((s) => {
         const pct = prev && s.people !== null ? Math.round((s.people / prev) * 100) : null;
         if (s.people) prev = s.people;
+        const bad = worst === `${col.key}:${s.key}`;
         return (
-          <div key={s.key} className="flex gap-2 items-baseline">
+          <div key={s.key} className={clsx('flex gap-2 items-baseline text-[13px]', bad && 'text-red-300')}>
             <span className="truncate flex-1" title={s.title}>{s.title}</span>
-            <b className="tabular-nums">{s.people === null ? '—' : fmt.int(s.people)}</b>
-            <span className="w-9 text-right text-slate-500 tabular-nums">{pct === null ? '' : `${pct}%`}</span>
+            <b className="tabular-nums text-base">{s.people === null ? '—' : fmt.int(s.people)}</b>
+            <span className={clsx('w-10 text-right text-xs tabular-nums', !bad && 'text-slate-500')}>{pct === null ? '' : `${pct}%`}</span>
           </div>
         );
-      }) : <div className="text-slate-500">{col.type === 'note' ? 'Крок без підключених даних.' : 'Кроків ще нема.'}</div>}
+      })}
+      {steps.some((s) => worst === `${col.key}:${s.key}`) && <div className="text-xs text-red-300">Тут губимо найбільше</div>}
     </div>
   );
 }
@@ -225,87 +244,139 @@ function History({ lane }) {
   );
 }
 
-function Stat({ label, value, color }) {
+/** Список для порівняння: одна зв'язка — один рядок, цифри стоять стовпчиками. Натискання відкриває її нижче. */
+function BundleList({ lanes, avatars, selected, onSelect }) {
+  const [all, setAll] = useState(false);
+  const spent = lanes.filter((l) => l.metrics.spend > 0 || l.metrics.sales > 0);
+  const shown = all || !spent.length ? lanes : lanes.filter((l) => spent.includes(l) || l.bundle.id === selected);
+  const rest = lanes.length - shown.length;
   return (
-    <div className="min-w-[92px]">
-      <div className="text-[11px] text-slate-400">{label}</div>
-      <div className="text-lg font-semibold leading-tight tabular-nums" style={color ? { color } : undefined}>{value}</div>
+    <div className="rounded-xl border border-slate-700 bg-slate-900 overflow-x-auto">
+      <table className="w-full text-sm min-w-[720px]">
+        <thead>
+          <tr className="text-xs text-slate-400 text-right">
+            <th className="text-left font-normal px-4 py-2">Зв'язка і для кого</th>
+            {['Витрачено', 'Переходи', 'Продажі', 'Ціна клієнта'].map((h) => <th key={h} className="font-normal px-4 w-[120px]">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((l) => {
+            const b = l.bundle; const m = l.metrics; const a = avatars.get(b.audience?.id); const on = b.id === selected;
+            const [label, cls] = STATUS[b.status] || STATUS.draft;
+            return (
+              <tr key={b.id} onClick={() => onSelect(b.id)} className={clsx('border-t border-slate-800 text-right tabular-nums cursor-pointer', on ? 'bg-brand/15' : 'hover:bg-slate-800/60')}>
+                <td className={clsx('text-left px-4 py-2 border-l-4', on ? 'border-brand' : 'border-transparent')}>
+                  <button type="button" aria-pressed={on} className="text-left flex items-center gap-2">
+                    <Face avatar={a || { name: '?' }} size={28} />
+                    <span className="leading-tight">
+                      <span className="block font-medium">{b.code ? `${b.code} · ` : ''}{b.name} <span className={clsx('ml-1 text-[11px] px-1.5 py-0.5 rounded font-normal', cls)}>{label}</span></span>
+                      <span className="block text-xs text-slate-400">{a?.name || 'аватара не вибрано'}</span>
+                    </span>
+                  </button>
+                </td>
+                <td className="px-4">{m.hasAds ? fmt.money(m.spend) : '—'}</td>
+                <td className="px-4">{m.hasAds ? fmt.int(m.linkClicks) : '—'}</td>
+                <td className="px-4" style={m.sales ? { color: '#34d399' } : undefined}>{m.sales}</td>
+                <td className="px-4" style={m.saleCost ? { color: COLOR[m.state] } : undefined}>{m.saleCost ? fmt.money(m.saleCost) : '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {(rest > 0 || all) && <button type="button" className="w-full text-left px-4 py-2 border-t border-slate-800 text-xs text-slate-400 hover:text-slate-100" onClick={() => setAll(!all)}>{all ? 'Лише ті, де є витрати чи продажі' : `Ще ${rest} без витрат — показати`}</button>}
     </div>
   );
 }
 
-function SectionTitle({ children }) {
-  return <div className="px-4 py-1.5 border-t border-slate-700 bg-slate-800/40 text-xs font-semibold text-slate-300">{children}</div>;
+/** Людина одним рядком: хто це і що заважає купити. Повний опис — за кнопкою. */
+function Person({ avatar, bundleId, canEdit, walking, onEdit, onChanged }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState('');
+  const short = avatar.objections || avatar.pains || avatar.description || 'Опису ще нема';
+  const walk = async () => { setError(''); try { await api.analyzeAvatar(avatar.id, { bundleId }); await onChanged(); } catch (e) { setError(e.message); } };
+  return (
+    <div className="border-t border-slate-800">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <Face avatar={avatar} size={44} />
+        <div className="min-w-[220px] flex-1">
+          <div className="font-semibold">{avatar.name}</div>
+          {!open && <div className="text-[13px] text-slate-400 line-clamp-2">{short}</div>}
+          {error && <div role="alert" className="text-xs text-red-300">{error}</div>}
+        </div>
+        <button type="button" className="btn-ghost !py-1 text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Сховати опис' : 'Весь опис'}</button>
+        {canEdit && !open && <button type="button" className="btn-primary !py-1 text-xs" disabled={walking} onClick={walk}>{walking ? 'Проходить зв\'язку…' : 'Проаналізувати'}</button>}
+      </div>
+      {open && <AvatarCard avatar={avatar} bundleId={bundleId} canEdit={canEdit} walking={walking} onEdit={onEdit} onChanged={onChanged} />}
+    </div>
+  );
 }
+
+const ROW = 'grid gap-x-5 gap-y-2 px-4 py-4 border-t border-slate-800 lg:grid-cols-[220px_320px_minmax(0,1fr)]';
 
 function Lane({ lane, avatar, target, rights, reload, onEditAvatar, onEditBundle, onEditAd }) {
   const b = lane.bundle; const m = lane.metrics;
   const [label, cls] = STATUS[b.status] || STATUS.draft;
-  const cols = lane.columns;
-  const grid = { gridTemplateColumns: `repeat(${cols.length}, minmax(250px, 1fr))` };
-  const unfinished = lane.walk.stories.filter((s) => s.story);
-  const num = (v) => (m.hasAds ? v : '—');
+  const [history, setHistory] = useState(false);
+  const [ads, setAds] = useState(false);
+  const stories = lane.walk.stories.filter((s) => s.story);
+  const worst = worstStep(lane.columns);
   return (
     <section id={`b-${b.id}`} className="rounded-xl border border-slate-700 bg-slate-900 overflow-hidden" aria-label={`Зв'язка ${b.name}`}>
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 border-l-4 border-brand">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
         <div className="min-w-[260px] flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {b.code && <span className="text-xs px-1.5 py-0.5 rounded bg-slate-800">{b.code}</span>}
-            <h2 className="text-lg font-semibold">{b.name}</h2>
+            <h2 className="text-lg font-semibold">{b.code ? `${b.code} · ` : ''}{b.name}</h2>
             <span className={clsx('text-xs px-1.5 py-0.5 rounded', cls)}>{label}</span>
           </div>
-          {b.promise && <div className="text-sm text-slate-400 mt-0.5">Обіцяємо: <span className="text-slate-200">{b.promise}</span></div>}
-          {!m.hasAds && <div className="text-xs text-amber-200 mt-0.5">Реклама ще не крутиться</div>}
-        </div>
-        <div className="flex gap-5">
-          <Stat label="Витрачено" value={num(fmt.money(m.spend))} />
-          <Stat label="Переходи" value={num(fmt.int(m.linkClicks))} />
-          <Stat label="Продажі" value={m.sales} color={m.sales ? '#34d399' : undefined} />
-          <Stat label="Ціна клієнта" value={m.saleCost ? fmt.money(m.saleCost) : '—'} color={m.saleCost ? COLOR[m.state] : undefined} />
+          {b.promise && <div className="text-sm text-slate-400">Обіцяємо: <span className="text-slate-200">{b.promise}</span></div>}
         </div>
         {rights.edit && <button type="button" className="btn-ghost !py-1 text-xs" onClick={onEditBundle}>Налаштувати</button>}
       </header>
 
-      <SectionTitle>Для кого</SectionTitle>
-      {avatar ? <AvatarCard avatar={avatar} bundleId={b.id} canEdit={rights.edit} walking={lane.walk.running} onEdit={onEditAvatar} onChanged={reload} />
-        : <div className="p-4 text-sm text-amber-200">У цієї зв'язки нема аватара: незрозуміло, для кого вона. {rights.edit && <button type="button" className="underline" onClick={onEditBundle}>Обрати</button>}</div>}
+      {avatar ? <Person avatar={avatar} bundleId={b.id} canEdit={rights.edit} walking={lane.walk.running} onEdit={onEditAvatar} onChanged={reload} />
+        : <div className="px-4 py-3 border-t border-slate-800 text-sm text-amber-200">У цієї зв'язки нема аватара: незрозуміло, для кого вона. {rights.edit && <button type="button" className="underline" onClick={onEditBundle}>Обрати</button>}</div>}
 
-      {(lane.walk.error || lane.walk.warnings.length > 0) && <div className="px-3 py-1.5 text-xs text-amber-200 border-t border-slate-800">{[lane.walk.error, ...lane.walk.warnings].filter(Boolean).join(' ')}</div>}
-      {unfinished.map((s) => (
+      {(lane.walk.error || lane.walk.warnings.length > 0) && <div className="px-4 py-1.5 text-xs text-amber-200 border-t border-slate-800">{[lane.walk.error, ...lane.walk.warnings].filter(Boolean).join(' ')}</div>}
+      {stories.map((s) => (
         <div key={s.avatarId} className={clsx('mx-4 mb-3 rounded-lg border px-3 py-2 text-[13px] leading-relaxed', s.wouldPay ? 'border-emerald-800 bg-emerald-950/30' : 'border-rose-800 bg-rose-950/30')}>
           <div className={clsx('font-semibold text-sm', s.wouldPay ? 'text-emerald-300' : 'text-rose-300')}>
-            {s.name}: {s.wouldPay ? 'заплатив(ла) б' : `не заплатив(ла) б${s.leftAt ? `, пішов(ла) на кроці «${s.leftAt}»` : ''}`}
-            <span className="ml-2 font-normal text-xs text-slate-400">проходження {shortDate(s.date)}</span>
+            {s.wouldPay ? 'Аватар заплатив(ла) б' : `Аватар не заплатив(ла) б${s.leftAt ? `, пішов(ла) на кроці «${s.leftAt}»` : ''}`}
+            <span className="ml-2 font-normal text-xs text-slate-400">{s.name}, {shortDate(s.date)}</span>
           </div>
           <Clamp text={s.story} />
         </div>
       ))}
 
-      <SectionTitle>Шлях клієнта: зліва направо, під кожним кроком коментарі</SectionTitle>
-      <div className="overflow-x-auto">
-        <div className="grid" style={grid}>
-          {cols.map((c, i) => (
-            <div key={`h${c.key}`} className="px-4 pt-3 pb-1 border-r last:border-r-0 border-slate-800 text-sm font-semibold truncate" title={c.domain || c.title}>
-              <span className="inline-flex items-center justify-center w-5 h-5 mr-2 rounded-full bg-brand/25 text-brand-light text-xs">{i + 1}</span>{c.type === 'site' ? 'Сайт: ' : c.type === 'flows' ? 'Бот: ' : ''}{c.title}
-              {c.domain && <a className="ml-2 text-xs font-normal text-brand-light hover:underline" href={/^https?:/.test(c.domain) ? c.domain : `https://${c.domain}`} target="_blank" rel="noreferrer">відкрити</a>}
+      <div className="hidden lg:grid gap-x-5 px-4 py-1.5 border-t border-slate-700 bg-slate-800/40 text-xs text-slate-400 lg:grid-cols-[220px_320px_minmax(0,1fr)]"><span>Крок</span><span>Скільки людей</span><span>Що заважає і що зробити</span></div>
+      {lane.columns.map((c, i) => (
+        <div key={c.key} className={ROW}>
+          <div className="min-w-0">
+            <div className="flex items-start gap-2 font-semibold text-sm">
+              <span className="inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full bg-brand/25 text-brand-light text-xs">{i + 1}</span>
+              <span>{c.type === 'site' ? 'Сайт: ' : c.type === 'flows' ? 'Бот: ' : ''}{c.title}</span>
             </div>
-          ))}
-          {cols.map((c) => (
-            <div key={`d${c.key}`} className="px-4 pt-1 pb-3 border-r last:border-r-0 border-slate-800 min-w-0">
-              {c.type === 'ad' ? <AdCell lane={lane} canApprove={rights.approve} canEdit={rights.edit} onEditAd={onEditAd} onEditBundle={onEditBundle} />
-                : c.type === 'sale' ? <SaleCell lane={lane} target={target} canEdit={rights.edit} reload={reload} />
-                  : <StepsCell col={c} />}
-            </div>
-          ))}
-          <div className="px-4 py-1 border-t border-slate-800 bg-slate-950/50 text-xs text-slate-400" style={{ gridColumn: '1 / -1' }}>Коментарі та пропозиції</div>
-          {cols.map((c) => (
-            <div key={`c${c.key}`} data-column={c.key} className="px-3 py-3 border-r last:border-r-0 border-slate-800 border-t bg-slate-950/30 min-w-0">
-              <Comments list={lane.comments.filter((x) => x.column === c.key)} bundleId={b.id} column={c.key} canEdit={rights.edit} reload={reload} />
-            </div>
-          ))}
+            {c.domain && <a className="ml-7 text-xs text-brand-light hover:underline" href={/^https?:/.test(c.domain) ? c.domain : `https://${c.domain}`} target="_blank" rel="noreferrer">відкрити</a>}
+          </div>
+          <div className="min-w-0">
+            {c.type === 'ad' ? (
+              <div className="space-y-2">
+                <div><span className="text-2xl font-semibold tabular-nums">{m.hasAds ? fmt.int(m.linkClicks) : '—'}</span><span className="text-xs text-slate-400"> {m.hasAds ? `переходів за ${fmt.money(m.spend)}` : 'реклама ще не крутиться'}</span></div>
+                <button type="button" className="text-xs text-brand-light hover:underline" aria-expanded={ads} onClick={() => setAds(!ads)}>{ads ? 'Сховати оголошення' : lane.ads.length ? `Оголошення: ${lane.ads.length}` : 'Креативи'}</button>
+                {ads && <AdCell lane={lane} canApprove={rights.approve} canEdit={rights.edit} onEditAd={onEditAd} onEditBundle={onEditBundle} />}
+              </div>
+            ) : c.type === 'sale' ? <SaleCell lane={lane} target={target} canEdit={rights.edit} reload={reload} />
+              : <StepsCell col={c} worst={worst} />}
+          </div>
+          <div className="min-w-0" data-column={c.key}>
+            <Comments list={lane.comments.filter((x) => x.column === c.key)} bundleId={b.id} column={c.key} canEdit={rights.edit} reload={reload} />
+          </div>
         </div>
-      </div>
-      <History lane={lane} />
+      ))}
+
+      <button type="button" className="w-full text-left px-4 py-2 border-t border-slate-700 text-sm text-slate-300 hover:bg-slate-800/40" aria-expanded={history} onClick={() => setHistory(!history)}>
+        {history ? '▾' : '▸'} Історія: що припускали і як перевірили
+      </button>
+      {history && <History lane={lane} />}
     </section>
   );
 }
@@ -362,11 +433,12 @@ export default function BoardPage() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [params, setParams] = useSearchParams();
-  const who = params.get('avatar') || '';
+  const [params] = useSearchParams();
+  const [picked, setPicked] = useState(() => params.get('bundle') || '');
   const [bundleEdit, setBundleEdit] = useState(null); // { bundle, audiences, elements }
   const [avatarEdit, setAvatarEdit] = useState(null); // 'new' | аватар
   const [bundleId, setBundleId] = useState(() => params.get('bundle') || '');
+  const pickOnMap = (id) => { setBundleId(id); if (id) setPicked(id); };
   const [version, setVersion] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [showIdle, setShowIdle] = useState(false);
@@ -403,21 +475,9 @@ export default function BoardPage() {
 
   if (!data) return <div className="text-slate-500 text-sm">{error || 'Завантаження…'}</div>;
   const byAvatar = new Map(data.avatars.map((a) => [a.id, a]));
-  const lanes = data.lanes.filter((l) => (!who || l.bundle.audience?.id === who) && (!bundleId || l.bundle.id === bundleId));
+  const current = data.lanes.find((l) => l.bundle.id === picked) || data.lanes[0];
   const used = new Set(data.lanes.map((l) => l.bundle.audience?.id));
-  const idle = data.avatars.filter((a) => !used.has(a.id) && (!who || a.id === who));
-
-  const chip = (a) => {
-    const mine = data.lanes.filter((l) => l.bundle.audience?.id === a.id);
-    const sales = mine.reduce((n, l) => n + l.metrics.sales, 0); const spend = mine.reduce((n, l) => n + l.metrics.spend, 0);
-    return (
-      <button type="button" key={a.id} aria-pressed={who === a.id} className={clsx('flex items-center gap-2 rounded-lg border px-2 py-1 text-left max-w-[300px]', who === a.id ? 'border-brand bg-brand/15' : 'border-slate-800 bg-slate-900 hover:border-slate-600')} onClick={() => setParams(who === a.id ? {} : { avatar: a.id })}>
-        <Face avatar={a} size={28} />
-        <span className="leading-tight min-w-0"><span className="block text-sm truncate">{a.name}</span><span className="block text-[11px] text-slate-400">{mine.length ? `зв'язок ${mine.length} · ${fmt.money(spend)} · ${sales} прод.` : 'ще без реклами'}</span></span>
-      </button>
-    );
-  };
-  const active = data.avatars.filter((a) => used.has(a.id));
+  const idle = data.avatars.filter((a) => !used.has(a.id));
 
   return (
     <div className="space-y-3">
@@ -425,7 +485,7 @@ export default function BoardPage() {
       {error && <div role="alert" className="text-sm text-red-300">{error}</div>}
       {data.contentError && <div className="text-sm text-amber-200">Контент-платформа не відповідає: {data.contentError}</div>}
 
-      <FunnelMap query={mapQuery} who={who} version={version} tools={tools} bundles={data.lanes.map((l) => l.bundle)} bundleId={bundleId} onBundle={setBundleId}
+      <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundles={data.lanes.map((l) => l.bundle)} bundleId={bundleId} onBundle={pickOnMap}
         onEditBundle={(id) => { const l = data.lanes.find((x) => x.bundle.id === id); if (l) editBundle(l.bundle); }}
         controls={<>
           <select aria-label="Період" className="inp !w-auto !py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -434,33 +494,27 @@ export default function BoardPage() {
         actions={rights.edit && <button type="button" className="btn-ghost !py-1.5" onClick={() => editBundle(null)}>Нова зв'язка</button>} />
 
       <div id="under-map" className="pt-5 border-t border-slate-800 flex flex-wrap items-center gap-2 scroll-mt-14">
-        <h2 className="text-lg font-semibold mr-2">Аватари і зв'язки</h2>
+        <h2 className="text-lg font-semibold mr-2">Зв'язки</h2>
         {rights.edit && <button type="button" className="btn-ghost !py-1 text-xs ml-auto" onClick={sync} disabled={syncing}>{syncing ? 'Синхронізую…' : 'Синхронізувати з контент-платформою'}</button>}
         {rights.edit && <button type="button" className="btn-ghost !py-1 text-xs" onClick={() => setAvatarEdit('new')}>Новий аватар</button>}
       </div>
-      {active.length > 0 && (
-        <nav aria-label="Аватари" className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={!who} className={clsx('rounded-lg border px-3 py-1 text-sm', !who ? 'border-brand bg-brand/15' : 'border-slate-800 bg-slate-900')} onClick={() => setParams({})}>Усі</button>
-          {active.map(chip)}
-        </nav>
-      )}
-
       {data.lanes.length === 0 && <div className="card p-6 text-center text-slate-400 text-sm">Зв'язок ще нема. Спершу «Синхронізувати з контент-платформою», щоб прийшли аватари, потім «Нова зв'язка».</div>}
-      <div className="space-y-8">
-        {lanes.map((l) => (
-          <Lane key={l.bundle.id} lane={l} avatar={byAvatar.get(l.bundle.audience?.id)} target={data.target} rights={rights} reload={load}
-            onEditAvatar={setAvatarEdit} onEditBundle={() => editBundle(l.bundle)} onEditAd={tools.handlers.onEdit} />
-        ))}
-      </div>
+      {current && (
+        <>
+          <BundleList lanes={data.lanes} avatars={byAvatar} selected={current.bundle.id} onSelect={setPicked} />
+          <Lane key={current.bundle.id} lane={current} avatar={byAvatar.get(current.bundle.audience?.id)} target={data.target} rights={rights} reload={load}
+            onEditAvatar={setAvatarEdit} onEditBundle={() => editBundle(current.bundle)} onEditAd={tools.handlers.onEdit} />
+        </>
+      )}
 
       {data.general.length > 0 && <General items={data.general} canEdit={rights.edit} reload={load} />}
 
       {idle.length > 0 && (
         <section className="space-y-2">
-          <button type="button" className="text-sm text-slate-300 hover:underline" aria-expanded={showIdle || !!who} onClick={() => setShowIdle(!showIdle)}>
-            {showIdle || who ? '▾' : '▸'} Аватари без зв'язки: {idle.length}. Для них ще нема реклами
+          <button type="button" className="text-sm text-slate-300 hover:underline" aria-expanded={showIdle} onClick={() => setShowIdle(!showIdle)}>
+            {showIdle ? '▾' : '▸'} Аватари без зв'язки: {idle.length}. Для них ще нема реклами
           </button>
-          {(showIdle || who) && idle.map((a) => <div key={a.id} className="card"><AvatarCard avatar={a} canEdit={rights.edit} onEdit={setAvatarEdit} onChanged={load} /></div>)}
+          {showIdle && idle.map((a) => <div key={a.id} className="card"><AvatarCard avatar={a} canEdit={rights.edit} onEdit={setAvatarEdit} onChanged={load} /></div>)}
         </section>
       )}
 
