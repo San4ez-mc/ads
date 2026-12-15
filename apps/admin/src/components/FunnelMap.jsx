@@ -6,13 +6,37 @@ import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useStore } 
 import '@xyflow/react/dist/style.css';
 import clsx from 'clsx';
 import { api, fmt } from '../api/client';
-import { buildPlanMap, COLOR } from '../lib/mapLayout';
+import { buildPlanMap, COLOR, personColor } from '../lib/mapLayout';
+import { groupByProduct } from '../lib/products';
+import { jumpTo } from '../lib/scroll';
 import { EditAdModal, HintNode, HintList } from './MapActions';
 import { CreativeShelf, ChangesBar, DRAG, useChanges } from './MapShelf';
 import CreativeNote from './CreativeNote';
 import { useAuthStore } from '../stores/authStore';
 
 const EditBundleContext = createContext(() => {});
+// «Вниз до деталей»: кожна сутність на карті має іконку, що веде до цієї зв'язки в списку під картою.
+const JumpContext = createContext(() => {});
+const bundleOfNode = (id) => String(id).split(':')[0];
+
+function JumpButton({ id, className }) {
+  const jump = useContext(JumpContext);
+  return (
+    <button type="button" title="Детальна статистика нижче" aria-label="До детальної статистики нижче" style={{ pointerEvents: 'all' }}
+      className={clsx('nodrag nopan w-11 h-11 rounded-full bg-brand text-white text-2xl leading-none flex items-center justify-center shadow-lg hover:bg-brand-light', className)}
+      onClick={(e) => { e.stopPropagation(); jump(bundleOfNode(id)); }}>↓</button>
+  );
+}
+
+/** Обгортає вузол карти іконкою переходу вниз. */
+const withJump = (Node) => function Jumpable(props) {
+  return (
+    <div className="relative h-full w-full">
+      <Node {...props} />
+      <JumpButton id={props.id} className="absolute top-2 right-2 z-10" />
+    </div>
+  );
+};
 // Напис на кнопці оголошення (Meta call_to_action_type) так, як його бачить людина в стрічці.
 const CTA = { LEARN_MORE: 'Детальніше', SIGN_UP: 'Зареєструватися', SHOP_NOW: 'Купити', BOOK_TRAVEL: 'Забронювати', BOOK_NOW: 'Забронювати', CONTACT_US: 'Звʼязатися з нами', SEND_MESSAGE: 'Надіслати повідомлення', MESSAGE_PAGE: 'Надіслати повідомлення', GET_QUOTE: 'Дізнатися ціну', SUBSCRIBE: 'Підписатися', DOWNLOAD: 'Завантажити', APPLY_NOW: 'Подати заявку', GET_OFFER: 'Отримати пропозицію', ORDER_NOW: 'Замовити', WATCH_MORE: 'Дивитися більше', NO_BUTTON: 'без кнопки' };
 const STATUS = { ACTIVE: 'крутиться', PAUSED: 'вимкнено', ADSET_PAUSED: 'групу вимкнено', CAMPAIGN_PAUSED: 'кампанію вимкнено', PENDING_REVIEW: 'на перевірці', DISAPPROVED: 'відхилено', WITH_ISSUES: 'є проблеми' };
@@ -77,6 +101,7 @@ function AdNode({ data }) {
           </div>
         </>
       )}
+      <Handle type="target" position={Position.Left} style={hidden} />
       <Handle type="source" position={Position.Right} style={hidden} />
     </div>
   );
@@ -169,10 +194,28 @@ function EditBundle({ id, label }) {
   return <button type="button" style={{ pointerEvents: 'all' }} className="nodrag nopan text-brand-light hover:underline" onClick={(e) => { e.stopPropagation(); open(id); }}>{label}</button>;
 }
 
-function LaneNode({ data }) {
+// Людина, для якої зв'язка: чоловічок із ім'ям зліва від креативів. Колір свій для кожного імені.
+function PersonNode({ data }) {
+  const color = personColor(data.name);
+  return (
+    <div className="h-full w-full rounded-2xl border bg-slate-900/80 flex flex-col items-center justify-center gap-1 px-3 text-center" style={{ borderColor: color }}>
+      <svg viewBox="0 0 48 56" width="62" height="72" aria-hidden="true">
+        <circle cx="24" cy="12" r="9" fill={color} />
+        <path d="M6 54c0-13 8-23 18-23s18 10 18 23z" fill={color} opacity=".85" />
+      </svg>
+      <span className="text-lg font-semibold text-slate-100 leading-tight line-clamp-2">{data.name}</span>
+      {data.role && <span className="text-xs text-slate-400 leading-snug line-clamp-2">{data.role}</span>}
+      <span className="text-sm text-slate-300 mt-1">{data.hasAds ? <>Витрачено на нього: <b className="text-slate-50">{fmt.money(data.spend)}</b></> : 'Реклами ще нема'}</span>
+      <Handle type="source" position={Position.Right} style={hidden} />
+    </div>
+  );
+}
+
+function LaneNode({ id, data }) {
   const { lane, target, metaConnected } = data; const b = lane.bundle; const m = lane.metrics;
   return (
-    <div className="h-full w-full rounded-2xl border border-slate-700 bg-slate-900/70 px-5 py-3 flex flex-col justify-center gap-1">
+    <div className="h-full w-full rounded-2xl border border-slate-700 bg-slate-900/70 px-5 py-3 flex items-center gap-4">
+      <div className="min-w-0 flex-1 flex flex-col justify-center gap-1">
       <div className="flex items-center gap-3">
         {b.code && <span className="text-sm px-2 py-0.5 rounded bg-slate-800 text-slate-200">[{b.code}]</span>}
         <span className="text-2xl font-medium">{b.name}</span>
@@ -181,10 +224,14 @@ function LaneNode({ data }) {
       <div className="text-base text-slate-400 truncate">{b.hypothesis || b.promise || ''}</div>
       <div className="flex items-center gap-4 text-sm text-slate-400">
         {b.audience && <span>Аудиторія: <span className="text-slate-200">{b.audience.name}</span></span>}
-        <span>{m.hasAds ? `Витрачено ${fmt.money(m.spend)} · продажів ${m.sales}` : metaConnected ? 'Оголошень зв\'язки ще нема' : 'Цифри реклами зʼявляться після підключення кабінету'}</span>
+        {m.hasAds
+          ? <span className="text-base px-3 py-1 rounded-lg bg-slate-800 text-slate-100">Витрачено на воронку: <b className="text-lg">{fmt.money(m.spend)}</b> · продажів: <b className="text-lg">{m.sales}</b></span>
+          : <span>{metaConnected ? 'Оголошень зв\'язки ще нема' : 'Цифри реклами зʼявляться після підключення кабінету'}</span>}
         <Link to={'/creatives?bundle=' + b.id} className="text-brand-light hover:underline ml-auto">Замовити креативи</Link>
         <EditBundle id={b.id} label="Редагувати зв'язку" />
       </div>
+      </div>
+      <JumpButton id={id} />
     </div>
   );
 }
@@ -208,6 +255,7 @@ function PlannedNode({ data }) {
 function AddCreativeNode({ data }) {
   return (
     <div className="h-full w-full rounded-xl border-2 border-dashed border-slate-600 bg-slate-900/40 p-5 flex flex-col items-center justify-center text-center gap-3">
+      <Handle type="target" position={Position.Left} style={hidden} />
       <Handle type="source" position={Position.Right} style={hidden} />
       <div className="text-lg text-slate-300">Креативи ще не додано</div>
       <div className="text-sm text-slate-500">{data.content ? 'Оберіть готові з контент-платформи у зв\'язці або замовте нові.' : 'Підключіть контент-платформу, щоб підбирати креативи.'}</div>
@@ -227,7 +275,7 @@ function NoteNode({ data }) {
   );
 }
 
-const nodeTypes = { hint: HintNode, ad: AdNode, campaign: CampaignNode, setLabel: SetLabel, element: ElementNode, step: StepNode, ghost: GhostNode, sale: SaleNode, lane: LaneNode, planned: PlannedNode, addCreative: AddCreativeNode, note: NoteNode };
+const nodeTypes = { hint: HintNode, ad: withJump(AdNode), campaign: CampaignNode, setLabel: SetLabel, element: withJump(ElementNode), step: withJump(StepNode), ghost: GhostNode, sale: withJump(SaleNode), lane: LaneNode, planned: PlannedNode, addCreative: withJump(AddCreativeNode), note: NoteNode, person: withJump(PersonNode) };
 
 /** Приймає перетягнутий із полиці креатив. */
 const dropProps = (onDrop) => (onDrop ? {
@@ -287,12 +335,14 @@ function openReadable(flow, nodes, box) {
   const top = nodes.filter((n) => !n.parentId);
   if (!top.length || !box) return;
   const first = top[0].id.split(':')[0];
-  const right = Math.max(...top.filter((n) => n.id.startsWith(`${first}:`)).map((n) => n.position.x + (n.style?.width || 300)));
-  const zoom = Math.min(0.8, Math.max(0.45, (box.clientWidth - 48) / right));
-  flow.setViewport({ x: 24, y: 16, zoom });
+  const mine = top.filter((n) => n.id.startsWith(`${first}:`));
+  const right = Math.max(...mine.map((n) => n.position.x + (n.style?.width || 300)));
+  const left = Math.min(0, ...mine.map((n) => n.position.x));
+  const zoom = Math.min(0.8, Math.max(0.45, (box.clientWidth - 48) / (right - left)));
+  flow.setViewport({ x: 24 - left * zoom, y: 16, zoom });
 }
 
-export default function FunnelMap({ query, who, version, tools, bundles, bundleId, onBundle, onEditBundle, controls, actions }) {
+export default function FunnelMap({ query, who, version, tools, bundles, bundleId, onBundle, onEditBundle, onJump, controls, actions }) {
   const box = useRef(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -305,12 +355,17 @@ export default function FunnelMap({ query, who, version, tools, bundles, bundleI
   if (!shown) return <div className="text-slate-500 text-sm">Завантаження карти…</div>;
   return (
     <EditBundleContext.Provider value={onEditBundle}>
+      <JumpContext.Provider value={onJump || (() => jumpTo('under-map'))}>
       <section aria-label="Карта воронок" className="flex flex-col gap-2" style={{ height: 'calc(100vh - 100px)', minHeight: 560 }}>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-semibold mr-1">Карта</h1>
           <select aria-label="Зв'язка" className="inp !w-auto max-w-[320px] !py-1" value={bundleId} onChange={(e) => onBundle(e.target.value)}>
             <option value="">Усі воронки</option>
-            {bundles.map((b) => <option key={b.id} value={b.id}>{b.code ? `[${b.code}] ` : ''}{b.name}</option>)}
+            {groupByProduct(bundles, (b) => b.product).map(([product, list]) => (
+              <optgroup key={product} label={product}>
+                {list.map((b) => <option key={b.id} value={b.id}>{b.code ? `[${b.code}] ` : ''}{b.name}</option>)}
+              </optgroup>
+            ))}
           </select>
           {controls}
           <span className="ml-auto flex flex-wrap items-center gap-2">
@@ -336,8 +391,9 @@ export default function FunnelMap({ query, who, version, tools, bundles, bundleI
             </div>
           )}
         </div>
-        <button type="button" className="self-center text-xs text-brand-light hover:underline" onClick={() => document.getElementById('under-map')?.scrollIntoView({ behavior: 'smooth' })}>Далі: зв'язки, кроки та коментарі ↓</button>
+        <button type="button" className="self-center text-xs text-brand-light hover:underline" onClick={() => jumpTo('under-map')}>Далі: зв'язки, кроки та коментарі ↓</button>
       </section>
+      </JumpContext.Provider>
     </EditBundleContext.Provider>
   );
 }

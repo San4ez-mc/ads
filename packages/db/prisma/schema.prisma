@@ -316,6 +316,10 @@ model Audience {
   triggers          String?  @db.Text
   objections        String?  @db.Text
   language          String?  @db.Text
+  /// Продукт, під який написано аватара (slug або назва): ним групуємо аватарів.
+  product           String?
+  /// Деталізація людини для реклами: напрям бізнесу, команда, роль власника, хобі, як вирішує, ставлення до грошей тощо (ключі в lib/avatars.js → PROFILE_FIELDS). Лише в платформі реклами, у контент-платформу не синхронізується.
+  profile           Json     @default("{}")
   /// Адреса портрета: власний (/api/avatar-photo/...) або з контент-платформи.
   photoUrl          String?  @map("photo_url") @db.Text
   photoData         Bytes?   @map("photo_data")

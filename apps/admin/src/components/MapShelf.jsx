@@ -1,6 +1,7 @@
 // Полиця креативів зліва від карти і «Зміни»: що людина накидала на карті, те платформа вносить у кабінет —
 // після перевірки запобіжниками й одного підтвердження. Креатив можна перетягнути на оголошення (заміна) або на групу (нове).
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { personColor } from '../lib/mapLayout';
 import clsx from 'clsx';
 import { create } from 'zustand';
 import { api } from '../api/client';
@@ -19,6 +20,10 @@ export function CreativeShelf({ data, onAdd }) {
   const toggle = (v) => { setAll(v); try { localStorage.setItem('ads_shelf_all', v ? '1' : '0'); } catch { /* приватний режим */ } };
   if (!open) return <button className="btn-ghost !px-2 self-start" onClick={() => setOpen(true)}>Креативи</button>;
   const items = (data?.items || []).filter((c) => (all || c.ads.length) && (!q || `${c.number || ''} ${c.headline}`.toLowerCase().includes(q.toLowerCase())));
+  // Групи за аватарами: спершу ті, чиї креативи вже в рекламі, далі за кількістю; «Без аватара» останнім.
+  const byWho = new Map();
+  for (const c of items) { const k = c.avatar || 'Без аватара'; if (!byWho.has(k)) byWho.set(k, []); byWho.get(k).push(c); }
+  const groups = [...byWho.entries()].sort((a, b) => (a[0] === 'Без аватара') - (b[0] === 'Без аватара') || b[1].filter((c) => c.ads.length).length - a[1].filter((c) => c.ads.length).length || b[1].length - a[1].length);
   return (
     <aside className="w-[260px] shrink-0 card flex flex-col min-h-0" aria-label="Креативи">
       <div className="p-3 space-y-2 border-b border-slate-800">
@@ -27,12 +32,17 @@ export function CreativeShelf({ data, onAdd }) {
           {[[true, 'Усі'], [false, 'У рекламі']].map(([v, label]) => <button key={label} aria-pressed={all === v} className={clsx('btn !py-1 text-xs', all === v ? 'bg-brand/20 text-brand-light' : 'bg-slate-800 text-slate-300')} onClick={() => toggle(v)}>{label}</button>)}
         </div>
         <input aria-label="Пошук креативу" className="inp !py-1" placeholder="Пошук: номер або заголовок" value={q} onChange={(e) => setQ(e.target.value)} />
-        <p className="text-[11px] text-slate-500">Перетягніть на оголошення, щоб замінити креатив, або на групу, щоб додати нове.</p>
+        <p className="text-[11px] text-slate-500">Перетягніть на карту: на оголошення, щоб замінити креатив, або на групу, щоб додати його в рекламу.</p>
       </div>
       <div className="flex-1 overflow-y-auto p-2 space-y-2">
         {!data ? <div className="text-sm text-slate-500">Завантаження…</div> : null}
         {data?.error && <div className="text-xs text-amber-200">{data.error}</div>}
-        {items.map((c) => (
+        {groups.map(([who, list]) => (
+          <Fragment key={who}>
+            <div className="sticky top-0 z-10 -mx-2 px-3 py-1 bg-slate-900/95 flex items-center gap-2 text-xs font-semibold text-slate-200">
+              <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ background: personColor(who) }} />{who}<span className="font-normal text-slate-500">{list.length}</span>
+            </div>
+        {list.map((c) => (
           <div key={c.id} draggable={c.usable} onDragStart={(e) => { e.dataTransfer.setData(DRAG, JSON.stringify({ id: c.id, number: c.number, headline: c.headline })); e.dataTransfer.effectAllowed = 'copy'; }}
             className={clsx('rounded-lg border p-2 flex gap-2', c.ads.length ? 'border-emerald-700 bg-emerald-950/30' : 'border-slate-800', c.usable && 'cursor-grab')}>
             {c.mediaUrl ? (c.mediaType === 'video' ? <video src={`${c.mediaUrl}#t=0.5`} muted preload="metadata" className="w-14 h-[70px] object-cover rounded shrink-0" /> : <img src={c.mediaUrl} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="w-14 h-[70px] object-cover rounded shrink-0" />) : <div className="w-14 h-[70px] rounded bg-slate-800 shrink-0" />}
@@ -50,6 +60,8 @@ export function CreativeShelf({ data, onAdd }) {
               ) : <button className="text-brand-light hover:underline" onClick={() => setAdding(c.id)}>Додати в рекламу</button>)}
             </div>
           </div>
+        ))}
+          </Fragment>
         ))}
         {data && !items.length && <div className="text-sm text-slate-500 p-2">{all ? 'Нічого не знайдено.' : 'У рекламі зараз нема креативів.'}</div>}
       </div>

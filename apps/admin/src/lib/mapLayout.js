@@ -169,6 +169,9 @@ function flow(a, byKey) {
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 // План воронок (без реклами): кожна зв'язка — доріжка зліва направо: креативи → кроки шляху → продаж.
 // Працює без рекламного кабінету: цифри (люди на кроках, ціна продажу) з'являються, коли є оголошення зв'язки.
+export const PERSON_W = 190; const PERSON_H = 170; const PERSON_GAP = 110;
+const PERSON_COLORS = ['#a78bfa', '#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#fb923c', '#22d3ee', '#a3e635'];
+export const personColor = (name) => PERSON_COLORS[[...String(name || '?')].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % PERSON_COLORS.length];
 const LANE_HEAD = 120; const PLAN_CARD_W = 300; const PLAN_CARD_H = 430; const LANE_GAP = 90; const PATH_GAP = 150;
 
 function frameElement(nodes, e, x, y, pre) {
@@ -201,6 +204,9 @@ function frameElement(nodes, e, x, y, pre) {
 
 export function buildPlanMap(data, advice = null, handlers = {}) {
   const nodes = []; const edges = [];
+  // Скільки витрачено на кожного аватара в усіх його зв'язках, що є на карті.
+  const spendByAvatar = new Map();
+  for (const l of data.lanes) { const id = l.bundle.audience?.id; if (id) spendByAvatar.set(id, (spendByAvatar.get(id) || 0) + (l.metrics.spend || 0)); }
   let y = 0;
   for (const lane of data.lanes) {
     const pre = `${lane.bundle.id}:`;
@@ -211,7 +217,6 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     // 1) Креативи: підібрані з контент-платформи (ще не запущені) і вже запущені оголошення зв'язки.
     const left = [];
     lane.ads.forEach((a) => left.push({ kind: 'ad', a }));
-    lane.creatives.forEach((c) => left.push({ kind: 'planned', c }));
     if (!left.length) left.push({ kind: 'add' });
     const cols = left.length > 2 ? 2 : 1;
     const rowsN = Math.ceil(left.length / cols);
@@ -245,6 +250,13 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     }
     // Вертикальне вирівнювання шляху по центру доріжки.
     const laneBody = Math.max(leftH, maxH, 320);
+    // Людина зліва від креативів: лінії стікаються до її оголошень.
+    if (lane.bundle.audience) {
+      const pid = `${pre}person`; const a = lane.bundle.audience;
+      nodes.push({ id: pid, type: 'person', position: { x: -(PERSON_W + PERSON_GAP), y: bodyY + (laneBody - PERSON_H) / 2 }, draggable: false, selectable: false, data: { name: a.name, role: a.profile?.niche || a.occupation || '', spend: spendByAvatar.get(a.id) || 0, hasAds: data.lanes.some((l) => l.bundle.audience?.id === a.id && l.metrics.hasAds) }, style: { width: PERSON_W, height: PERSON_H } });
+      const color = personColor(a.name);
+      for (const id of leftNodes) edges.push({ id: `${pre}who:${id}`, source: pid, target: id, style: { stroke: color, strokeWidth: 2 } });
+    }
     for (const pn of pathNodes) {
       const n = nodes.find((q) => q.id === pn.id); n.position.y = bodyY + (laneBody - pn.h) / 2;
       if (pn.hintId) nodes.find((q) => q.id === pn.hintId).position.y = n.position.y + pn.frameH + 16;

@@ -13,6 +13,14 @@ const GROUPS = [
   ['Що в голові', ['emotions', 'pains', 'goals']],
   ['Купить чи ні', ['objections', 'triggers']],
 ];
+// Деталізація людини для реклами. Має збігатися з apps/api/src/lib/avatars.js → PROFILE_GROUPS.
+export const PROFILE_GROUPS = [
+  ['Бізнес', [['niche', 'Напрям бізнесу'], ['stage', 'Масштаб і етап'], ['team', 'Команда'], ['ownerRole', 'Яку роль виконує власник']]],
+  ['Людина поза роботою', [['hobbies', 'Хобі й вільний час'], ['family', 'Сімʼя й побут'], ['values', 'Що для нього важливо'], ['onlineHabits', 'Де проводить час онлайн'], ['trustSources', 'Кому вірить']]],
+  ['Як приймає рішення', [['decisionStyle', 'Розбереться сам чи купить готове'], ['moneyStyle', 'Економить чи платить за спокій'], ['techLevel', 'Як із технологіями й ШІ'], ['pastExperience', 'Що вже пробував, чим обпікся'], ['trigger', 'Що сталося, коли почав шукати'], ['ifNot', 'Що буде, якщо не купить'], ['proof', 'Чому вірить'], ['decider', 'Хто вирішує разом із ним']]],
+  ['Як з ним говорити в рекламі', [['words', 'Його слова дослівно'], ['motive', 'Справжній мотив'], ['interests', 'Інтереси й сторінки, які читає'], ['format', 'Який формат терпить'], ['hook', 'Що його зачепить'], ['avoid', 'Чого не казати'], ['quote', 'Як сказав би своїми словами']]],
+];
+const PROFILE_TONE = { hook: 'border-l-2 border-emerald-500 pl-2', avoid: 'border-l-2 border-rose-500 pl-2' };
 const TONE = { objections: 'border-l-2 border-rose-500 pl-2', triggers: 'border-l-2 border-emerald-500 pl-2' };
 
 export function Face({ avatar, size = 40 }) {
@@ -34,10 +42,11 @@ function ContentNote({ content }) {
 }
 
 export function AvatarForm({ avatar, onClose, onSaved }) {
-  const [f, setF] = useState(() => Object.fromEntries(['name', 'age', 'gender', ...FIELDS.map(([k]) => k)].map((k) => [k, avatar?.[k] ?? ''])));
+  const [f, setF] = useState(() => ({ ...Object.fromEntries(['name', 'age', 'gender', 'product', ...FIELDS.map(([k]) => k)].map((k) => [k, avatar?.[k] ?? ''])), profile: { ...(avatar?.profile || {}) } }));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setError(''); };
+  const setP = (k) => (e) => { setF({ ...f, profile: { ...f.profile, [k]: e.target.value } }); setError(''); };
   async function save(e) {
     e.preventDefault();
     if (!String(f.name).trim()) { setError('Як звати аватара?'); return; }
@@ -53,9 +62,18 @@ export function AvatarForm({ avatar, onClose, onSaved }) {
           <label className="lbl">Вік<input className="inp mt-1" inputMode="numeric" value={f.age} onChange={set('age')} /></label>
           <label className="lbl">Стать<input className="inp mt-1" value={f.gender} onChange={set('gender')} /></label>
         </div>
+        <label className="lbl">Для якого продукту<input className="inp mt-1" value={f.product} onChange={set('product')} /></label>
         <div className="grid gap-3 md:grid-cols-2">
           {FIELDS.map(([k, label]) => <label key={k} className="lbl">{label}<textarea rows={3} className="inp mt-1" value={f[k]} onChange={set(k)} /></label>)}
         </div>
+        {PROFILE_GROUPS.map(([title, list]) => (
+          <fieldset key={title} className="space-y-2">
+            <legend className="text-xs font-semibold text-violet-300 mb-1">{title}</legend>
+            <div className="grid gap-3 md:grid-cols-2">
+              {list.map(([k, label]) => <label key={k} className="lbl">{label}<textarea rows={2} className="inp mt-1" value={f.profile[k] || ''} onChange={setP(k)} /></label>)}
+            </div>
+          </fieldset>
+        ))}
         {error && <div role="alert" className="text-sm text-red-300">{error}</div>}
         <button className="btn-primary" disabled={busy}>{busy ? 'Зберігаю…' : 'Зберегти'}</button>
       </form>
@@ -125,6 +143,18 @@ export default function AvatarCard({ avatar, bundleId, canEdit, walking, onEdit,
             ))}
           </div>
         ) : <p className="text-sm text-slate-400 whitespace-pre-wrap">{avatar.description || 'Опису ще нема. Натисніть «Оживити опис»: зʼявляться звички, емоції й заперечення.'}</p>}
+        {PROFILE_GROUPS.some(([, list]) => list.some(([k]) => avatar.profile?.[k])) && (
+          <div className="grid gap-3 md:grid-cols-2 pt-1">
+            {PROFILE_GROUPS.map(([title, list]) => list.some(([k]) => avatar.profile?.[k]) && (
+              <div key={title} className="rounded-lg bg-slate-950/50 px-3 py-2">
+                <h4 className="text-xs font-semibold text-violet-300 mb-1.5">{title}</h4>
+                <dl className="space-y-1.5 text-[13px] leading-snug">
+                  {list.filter(([k]) => avatar.profile[k]).map(([k, label]) => <div key={k} className={PROFILE_TONE[k]}><dt className="text-[11px] text-slate-400">{label}</dt><dd className="whitespace-pre-wrap text-slate-100">{avatar.profile[k]}</dd></div>)}
+                </dl>
+              </div>
+            ))}
+          </div>
+        )}
         <ContentNote content={avatar.content} />
         {(msg || avatar.lastError) && <div role="status" className="text-xs text-amber-200">{msg || avatar.lastError}</div>}
       </div>

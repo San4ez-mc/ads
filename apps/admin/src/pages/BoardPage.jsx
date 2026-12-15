@@ -1,9 +1,11 @@
 // «Карта» — головний робочий екран. Зверху візуальна карта воронок (components/FunnelMap). Під нею — короткий список
 // зв'язок для порівняння і ОДНА вибрана: людина (аватар) → кроки рядками (крок, скільки людей, що заважає) → історія.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { api, fmt } from '../api/client';
+import { groupByProduct } from '../lib/products';
+import { jumpTo } from '../lib/scroll';
 import { useAuthStore } from '../stores/authStore';
 import { COLOR } from '../lib/mapLayout';
 import AvatarCard, { AvatarForm, Face } from '../components/AvatarCard';
@@ -260,7 +262,10 @@ function BundleList({ lanes, avatars, selected, onSelect }) {
           </tr>
         </thead>
         <tbody>
-          {shown.map((l) => {
+          {groupByProduct(shown, (l) => l.bundle.product).map(([product, list]) => (
+            <Fragment key={product}>
+              <tr className="border-t border-slate-700 bg-slate-950/60"><td colSpan={5} className="text-left px-4 py-1.5 text-xs font-semibold text-violet-300">{product} <span className="font-normal text-slate-500">· зв'язок: {list.length}</span></td></tr>
+              {list.map((l) => {
             const b = l.bundle; const m = l.metrics; const a = avatars.get(b.audience?.id); const on = b.id === selected;
             const [label, cls] = STATUS[b.status] || STATUS.draft;
             return (
@@ -280,7 +285,9 @@ function BundleList({ lanes, avatars, selected, onSelect }) {
                 <td className="px-4" style={m.saleCost ? { color: COLOR[m.state] } : undefined}>{m.saleCost ? fmt.money(m.saleCost) : '—'}</td>
               </tr>
             );
-          })}
+              })}
+            </Fragment>
+          ))}
         </tbody>
       </table>
       {(rest > 0 || all) && <button type="button" className="w-full text-left px-4 py-2 border-t border-slate-800 text-xs text-slate-400 hover:text-slate-100" onClick={() => setAll(!all)}>{all ? 'Лише ті, де є витрати чи продажі' : `Ще ${rest} без витрат — показати`}</button>}
@@ -300,13 +307,27 @@ function Person({ avatar, bundleId, canEdit, walking, onEdit, onChanged }) {
         <Face avatar={avatar} size={44} />
         <div className="min-w-[220px] flex-1">
           <div className="font-semibold">{avatar.name}</div>
+          {avatar.profile?.niche && <div className="text-[13px] text-slate-300 line-clamp-1">{[avatar.profile.niche, avatar.profile.team, avatar.profile.ownerRole].filter(Boolean).join(' · ')}</div>}
           {!open && <div className="text-[13px] text-slate-400 line-clamp-2">{short}</div>}
           {error && <div role="alert" className="text-xs text-red-300">{error}</div>}
         </div>
         <button type="button" className="btn-ghost !py-1 text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Сховати опис' : 'Весь опис'}</button>
-        {canEdit && !open && <button type="button" className="btn-primary !py-1 text-xs" disabled={walking} onClick={walk}>{walking ? 'Проходить зв\'язку…' : 'Проаналізувати'}</button>}
+        {canEdit && !open && bundleId && <button type="button" className="btn-primary !py-1 text-xs" disabled={walking} onClick={walk}>{walking ? 'Проходить зв\'язку…' : 'Проаналізувати'}</button>}
       </div>
       {open && <AvatarCard avatar={avatar} bundleId={bundleId} canEdit={canEdit} walking={walking} onEdit={onEdit} onChanged={onChanged} />}
+    </div>
+  );
+}
+
+/** Аватари одного продукту без зв'язки: згорнуто, усередині кожен одним рядком. */
+function IdleGroup({ product, list, canEdit, onEdit, onChanged }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="card overflow-hidden">
+      <button type="button" aria-expanded={open} className="w-full text-left px-4 py-2 text-sm font-semibold text-violet-300 hover:bg-slate-800/60" onClick={() => setOpen(!open)}>
+        {open ? '▾' : '▸'} {product} <span className="font-normal text-slate-500">· аватарів: {list.length}</span>
+      </button>
+      {open && list.map((a) => <Person key={a.id} avatar={a} canEdit={canEdit} onEdit={onEdit} onChanged={onChanged} />)}
     </div>
   );
 }
@@ -485,7 +506,7 @@ export default function BoardPage() {
       {error && <div role="alert" className="text-sm text-red-300">{error}</div>}
       {data.contentError && <div className="text-sm text-amber-200">Контент-платформа не відповідає: {data.contentError}</div>}
 
-      <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundles={data.lanes.map((l) => l.bundle)} bundleId={bundleId} onBundle={pickOnMap}
+      <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundles={data.lanes.map((l) => l.bundle)} bundleId={bundleId} onBundle={pickOnMap} onJump={(id) => { setPicked(id); setTimeout(() => jumpTo(`b-${id}`), 120); }}
         onEditBundle={(id) => { const l = data.lanes.find((x) => x.bundle.id === id); if (l) editBundle(l.bundle); }}
         controls={<>
           <select aria-label="Період" className="inp !w-auto !py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -512,9 +533,9 @@ export default function BoardPage() {
       {idle.length > 0 && (
         <section className="space-y-2">
           <button type="button" className="text-sm text-slate-300 hover:underline" aria-expanded={showIdle} onClick={() => setShowIdle(!showIdle)}>
-            {showIdle ? '▾' : '▸'} Аватари без зв'язки: {idle.length}. Для них ще нема реклами
+            {showIdle ? '▾' : '▸'} Аватари без зв'язки: {idle.length}, за продуктами. Для них ще нема реклами
           </button>
-          {showIdle && idle.map((a) => <div key={a.id} className="card"><AvatarCard avatar={a} canEdit={rights.edit} onEdit={setAvatarEdit} onChanged={load} /></div>)}
+          {showIdle && groupByProduct(idle, (a) => a.product).map(([product, list]) => <IdleGroup key={product} product={product} list={list} canEdit={rights.edit} onEdit={setAvatarEdit} onChanged={load} />)}
         </section>
       )}
 

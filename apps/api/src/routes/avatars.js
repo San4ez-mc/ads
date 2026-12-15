@@ -3,7 +3,7 @@ const express = require('express');
 const { db } = require('@ads/db');
 const { NotFoundError, ValidationError } = require('@ads/errors');
 const asyncHandler = require('../middleware/asyncHandler');
-const { ALL_FIELDS, LABELS, publicAvatar, describe } = require('../lib/avatars');
+const { ALL_FIELDS, LABELS, PROFILE_GROUPS, cleanProfile, publicAvatar, describe } = require('../lib/avatars');
 const { syncEverything } = require('../services/avatarSync');
 const runs = require('../services/avatarRuns');
 const { logAction } = require('../services/journal');
@@ -26,6 +26,8 @@ function fields(body) {
     if (k === 'age') { const n = body.age === null || body.age === '' ? null : Number(body.age); if (n !== null && !(Number.isInteger(n) && n > 0 && n < 120)) throw new ValidationError('Вік — ціле число'); data.age = n; continue; }
     data[k] = String(body[k] || '').trim().slice(0, k === 'name' ? 160 : 4000) || null;
   }
+  if (body.product !== undefined) data.product = String(body.product || '').trim().slice(0, 160) || null;
+  if (body.profile !== undefined) data.profile = cleanProfile(body.profile);
   return data;
 }
 
@@ -48,7 +50,7 @@ router.get('/avatars', asyncHandler(async (req, res) => {
       lastError: lastOther?.status === 'error' ? lastOther.error : null,
     };
   });
-  res.json({ ok: true, data: { avatars, bundles, labels: LABELS, contentConnected: c2 > 0 } });
+  res.json({ ok: true, data: { avatars, bundles, labels: LABELS, profileGroups: PROFILE_GROUPS, contentConnected: c2 > 0 } });
 }));
 
 router.post('/avatars', asyncHandler(async (req, res) => {
