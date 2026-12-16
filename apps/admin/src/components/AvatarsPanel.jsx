@@ -80,6 +80,18 @@ function Detail({ a, onClose }) {
 
         <div className="p-5 space-y-4">
           {p.hook && <Block title="УТП для цього аватара" tone="bg-violet-500/10 ring-1 ring-violet-500/40"><p className="text-[17px] leading-relaxed text-white">{p.hook}</p></Block>}
+          {(p.cold || p.warm) && (
+            <div className="grid md:grid-cols-2 gap-4">
+              {[['cold', 'Холодна аудиторія', 'bg-sky-500/10 ring-1 ring-sky-500/30'], ['warm', 'Тепла аудиторія', 'bg-orange-500/10 ring-1 ring-orange-500/30']].map(([k2, t, tone]) => p[k2] && (
+                <Block key={k2} title={t} tone={tone}>
+                  <p className="text-[16px] font-medium text-white leading-snug">{p[k2].angle}</p>
+                  <p className="mt-2 text-[15px] leading-relaxed text-slate-200">{p[k2].text}</p>
+                  <p className="mt-3 text-xs text-slate-400">Куди ведемо</p>
+                  <p className="text-sm text-slate-100">{p[k2].step}</p>
+                </Block>
+              ))}
+            </div>
+          )}
           {(sv || p.solvencyWhy) && <Block title="Чи заплатить"><p className="text-[15px] leading-relaxed text-slate-100"><b className="text-white">{sv ? sv[0].toUpperCase() + sv.slice(1) : ''}.</b> {p.solvencyWhy}</p></Block>}
           {p.quote && <blockquote className="border-l-4 border-violet-500/60 pl-4 py-1 text-[16px] italic leading-relaxed text-slate-200">{p.quote}</blockquote>}
           {a.pains && <Block title="Що його болить"><List text={a.pains} /></Block>}
