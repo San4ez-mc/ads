@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { api } from '../api/client';
+import PersonFigure from './PersonFigure';
 
 const clip = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 const prio = (a) => String((a.profile && a.profile.priority) || '');
@@ -26,10 +27,11 @@ function look(a) {
   return [COLORS[h % COLORS.length], icon];
 }
 function Face({ a, size = 'md' }) {
-  const [g, icon] = look(a);
-  const dim = size === 'lg' ? 'w-14 h-14 text-3xl' : 'w-12 h-12 text-2xl';
+  const [g] = look(a);
+  const lg = size === 'lg';
+  const dim = lg ? 'w-16 h-24' : 'w-14 h-[84px]';
   if (a.photoUrl) return <img src={a.photoUrl} alt="" className={clsx('rounded-2xl object-cover shrink-0', dim)} />;
-  return <div aria-hidden="true" className={clsx('shrink-0 rounded-2xl bg-gradient-to-br flex items-center justify-center select-none ring-1 ring-white/20', g, dim)}>{icon}</div>;
+  return <div aria-hidden="true" className={clsx('shrink-0 rounded-2xl bg-gradient-to-br flex items-end justify-center select-none ring-1 ring-white/20 overflow-hidden pt-2', g, dim)}><PersonFigure person={a} width={lg ? 50 : 42} height={lg ? 76 : 64} /></div>;
 }
 
 // Довгий текст — на короткі пункти, щоб читалось

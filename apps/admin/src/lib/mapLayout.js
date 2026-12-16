@@ -282,7 +282,7 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
       const py = Math.max(mid - PERSON_H / 2, lastBottom + 12); lastBottom = py + PERSON_H;
       const key = nameKey(g.name); const a = known.get(key) || { name: g.name };
       const pid = `${pre}person:${key || 'none'}`;
-      nodes.push({ id: pid, type: 'person', position: { x: -(PERSON_W + PERSON_GAP), y: py }, draggable: false, selectable: false, data: { avatar: known.has(key) ? a : null, name: a.name, role: a.profile?.niche || a.occupation || '', spend: spendByAvatar.get(key) || 0, hasAds: lane.ads.some((x) => nameKey(avatarName(lane, x)) === key) }, style: { width: PERSON_W, height: PERSON_H } });
+      nodes.push({ id: pid, type: 'person', position: { x: -(PERSON_W + PERSON_GAP), y: py }, draggable: false, selectable: false, data: { avatar: known.has(key) ? a : null, person: a, name: a.name, role: a.profile?.niche || a.occupation || '', spend: spendByAvatar.get(key) || 0, hasAds: lane.ads.some((x) => nameKey(avatarName(lane, x)) === key) }, style: { width: PERSON_W, height: PERSON_H } });
       const color = personColor(a.name);
       for (const id of ids) edges.push({ id: `${pre}who:${pid}>${id}`, source: pid, target: id, style: { stroke: color, strokeWidth: 2 } });
     }

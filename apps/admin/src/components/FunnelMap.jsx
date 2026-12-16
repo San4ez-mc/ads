@@ -7,6 +7,7 @@ import '@xyflow/react/dist/style.css';
 import clsx from 'clsx';
 import { api, fmt } from '../api/client';
 import { buildPlanMap, COLOR, personColor } from '../lib/mapLayout';
+import PersonFigure from './PersonFigure';
 import { groupByProduct } from '../lib/products';
 import { jumpTo } from '../lib/scroll';
 import { EditAdModal, HintNode, HintList } from './MapActions';
@@ -58,8 +59,8 @@ function AdNode({ data }) {
     <div className={clsx('h-full w-full rounded-xl overflow-hidden bg-slate-900 flex flex-col cursor-pointer transition-opacity', a.running ? 'border-4' : 'border-2', data.dim && 'opacity-30')} style={{ borderColor: data.picked ? '#c4b5fd' : a.running ? '#22c55e' : `${COLOR[a.verdict]}99`, boxShadow: a.running && !data.picked ? '0 0 18px #22c55e55' : undefined, pointerEvents: 'all' }} title={a.creative.body || a.name} {...dropProps(data.onReplace && ((c) => data.onReplace(a, c)))}>
       {far ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center p-4" style={{ background: `${COLOR[a.verdict]}22` }}>
-          <div className="text-[44px] leading-tight font-medium" style={{ color: COLOR[a.verdict] }}>{a.saleCost ? fmt.money(a.saleCost) : a.verdictLabel}</div>
-          <div className="text-[30px] text-slate-300 mt-3">{a.sales} продаж · {fmt.money(a.spend)}</div>
+          <div className="text-[44px] leading-tight font-medium" style={{ color: COLOR[a.verdict] }}>{a.saleCost ? fmt.money(a.saleCost) : fmt.money(a.spend)}</div>
+          <div className="text-[30px] text-slate-300 mt-3">{a.saleCost ? `за продаж · продажів ${a.sales}` : `витрачено · продажів ${a.sales}`}</div>
           <div className="text-[26px] text-slate-400 mt-3 line-clamp-2">{a.name}</div>
         </div>
       ) : (
@@ -219,10 +220,7 @@ function PersonNode({ data }) {
     <div className="relative h-full w-full rounded-2xl border bg-slate-900/80 flex flex-col items-center justify-center gap-1 px-3 pt-6 text-center" style={{ borderColor: color }}>
       <AvatarInfo avatar={data.avatar} />
       <div className="flex items-center gap-2">
-        <svg viewBox="0 0 48 56" width="40" height="46" aria-hidden="true" className="shrink-0">
-          <circle cx="24" cy="12" r="9" fill={color} />
-          <path d="M6 54c0-13 8-23 18-23s18 10 18 23z" fill={color} opacity=".85" />
-        </svg>
+        <PersonFigure person={data.person || { name: data.name, occupation: data.role }} width={44} height={66} />
         <span className="text-lg font-semibold text-slate-100 leading-tight text-left">{data.name}</span>
       </div>
       {data.role && <span className="text-xs text-slate-400 leading-snug line-clamp-2">{data.role}</span>}
