@@ -1,6 +1,7 @@
 // Карта — головний екран: люди (аватари) → їхні зв'язки → під кожним кроком коментарі (аватарів, платформи, власника)
 // → нижче історія перевірок. Тут же зведення для «Аналітики» і продажі, внесені кількістю.
 const express = require('express');
+const { evaluateTargets } = require('../lib/targets');
 const { db } = require('@ads/db');
 const { NotFoundError, ValidationError } = require('@ads/errors');
 const asyncHandler = require('../middleware/asyncHandler');
@@ -121,6 +122,7 @@ async function board(project, query) {
     return {
       bundle: b,
       metrics: { ...lane.metrics, sales: total, autoSales: lane.metrics.sales, manualSales: qty, revenue: round2(lane.metrics.revenue + sum), saleCost: total && lane.metrics.spend ? round2(lane.metrics.spend / total) : null },
+      targets: evaluateTargets(b.targets, { spend: lane.metrics.spend, linkClicks: lane.metrics.linkClicks, sales: total, revenue: round2(lane.metrics.revenue + sum) }),
       columns: cols,
       ads: lane.ads, creatives: lane.creatives,
       comments: list,

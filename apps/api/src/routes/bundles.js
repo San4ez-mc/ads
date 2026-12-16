@@ -1,6 +1,7 @@
 // Зв'язки (аудиторія × обіцянка × шлях × креативи), аудиторії та елементи шляху.
 // Оголошення належать зв'язці, якщо в назві їхньої кампанії є «[код зв'язки]».
 const express = require('express');
+const { parseTargets, evaluateTargets, CATALOG: TARGET_METRICS } = require('../lib/targets');
 const { db } = require('@ads/db');
 const { NotFoundError, ValidationError } = require('@ads/errors');
 const asyncHandler = require('../middleware/asyncHandler');
@@ -92,6 +93,7 @@ function bundleData(b, { partial } = {}) {
   if (b.audienceId !== undefined) data.audienceId = b.audienceId || null;
   if (b.path !== undefined) data.path = (Array.isArray(b.path) ? b.path : []).slice(0, 12).map((p) => ({ key: str(p.key, 120), note: str(p.note, 300) })).filter((p) => p.key || p.note);
   if (b.testBudgetUsd !== undefined) { const n = b.testBudgetUsd === null || b.testBudgetUsd === '' ? null : Number(b.testBudgetUsd); if (n !== null && !(n >= 0 && n <= 100000)) throw new ValidationError('Бюджет тесту — число від 0'); data.testBudgetUsd = n; }
+  if (b.targets !== undefined) data.targets = parseTargets(b.targets);
   if (b.stopRule !== undefined) data.stopRule = { text: str(b.stopRule?.text ?? b.stopRule, 600) };
   if (b.creativeIds !== undefined) data.creativeIds = [...new Set((Array.isArray(b.creativeIds) ? b.creativeIds : []).map((x) => String(x).slice(0, 60)).filter(Boolean))].slice(0, 30);
   if (b.status !== undefined) { if (!STATUSES.includes(b.status)) throw new ValidationError(`Стан: ${STATUSES.join(', ')}`); data.status = b.status; }
@@ -113,11 +115,11 @@ router.get('/bundles', asyncHandler(async (req, res) => {
     const v = verdict({ spend, sales, target, rules: rulesOf(req.project) });
     return {
       id: b.id, name: b.name, code: b.code, creativeIds: Array.isArray(b.creativeIds) ? b.creativeIds : [], hypothesis: b.hypothesis, product: b.product, promise: b.promise, angle: b.angle, path: b.path, status: b.status,
-      testBudgetUsd: budget, stopRule: b.stopRule, verdict: b.verdict, audience: b.audience, startedAt: b.startedAt, endedAt: b.endedAt,
+      testBudgetUsd: budget, stopRule: b.stopRule, targets: evaluateTargets(b.targets, { spend, linkClicks: clicks, sales, revenue }), verdict: b.verdict, audience: b.audience, startedAt: b.startedAt, endedAt: b.endedAt,
       metrics: { ads: ads.length, running: ads.filter((a) => a.running).length, spend: round2(spend), spendUsd: round2(spend / rate), linkClicks: clicks, sales, revenue: round2(revenue), upsellRevenue: round2(upsell), upsellCount, returnPerSale: sales ? round2((revenue + upsell) / sales) : null, saleCost: sales ? round2(spend / sales) : null, budgetUsedPct: budget ? Math.round((spend / rate / budget) * 100) : null, state: v, stateLabel: LABEL[v] },
     };
   });
-  res.json({ ok: true, data: { bundles: out, statuses: STATUSES, target } });
+  res.json({ ok: true, data: { bundles: out, statuses: STATUSES, target, targetMetrics: Object.entries(TARGET_METRICS).map(([key, v]) => ({ key, label: v.label, unit: v.unit })) } });
 }));
 
 router.post('/bundles', asyncHandler(async (req, res) => {

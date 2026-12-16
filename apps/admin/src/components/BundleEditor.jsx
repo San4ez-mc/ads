@@ -5,7 +5,8 @@ import clsx from 'clsx';
 import { api } from '../api/client';
 
 const COLS = [['draft', 'Чернетка', 'Ще не запускали'], ['test', 'Тест', 'Крутиться, збираємо дані'], ['works', 'Працює', 'Ціна продажу в межах цілі'], ['scale', 'Масштабуємо', 'Додаємо бюджет'], ['fails', 'Не працює', 'Закрито з підсумком']];
-const EMPTY = { name: '', code: '', hypothesis: '', audienceId: '', product: '', promise: '', angle: '', pathText: '', testBudgetUsd: '', stopRule: '', verdict: '', status: 'draft' };
+const TARGET_METRICS = [['saleCost', 'Вартість продажу, ₴'], ['cpc', 'Вартість переходу (кліку), ₴'], ['sales', 'Кількість продажів'], ['revenue', 'Дохід, ₴'], ['linkClicks', 'Кількість переходів']];
+const EMPTY = { targets: [], name: '', code: '', hypothesis: '', audienceId: '', product: '', promise: '', angle: '', pathText: '', testBudgetUsd: '', stopRule: '', verdict: '', status: 'draft' };
 
 // Креативи групами за болем (порядок за кодом болю; без болю — в кінці).
 function groupByPain(list) {
@@ -15,7 +16,7 @@ function groupByPain(list) {
 }
 
 export default function BundleEditor({ bundle, audiences, elements, onClose, onSaved }) {
-  const [f, setF] = useState(() => (bundle ? { name: bundle.name, code: bundle.code || '', hypothesis: bundle.hypothesis || '', audienceId: bundle.audience?.id || '', product: bundle.product || '', promise: bundle.promise || '', angle: bundle.angle || '', path: bundle.path || [], creativeIds: bundle.creativeIds || [], testBudgetUsd: bundle.testBudgetUsd ?? '', stopRule: bundle.stopRule?.text || '', verdict: bundle.verdict || '', status: bundle.status } : { ...EMPTY, path: [] }));
+  const [f, setF] = useState(() => (bundle ? { targets: (bundle.targets || []).map((t) => ({ metric: t.metric, value: String(t.value) })), name: bundle.name, code: bundle.code || '', hypothesis: bundle.hypothesis || '', audienceId: bundle.audience?.id || '', product: bundle.product || '', promise: bundle.promise || '', angle: bundle.angle || '', path: bundle.path || [], creativeIds: bundle.creativeIds || [], testBudgetUsd: bundle.testBudgetUsd ?? '', stopRule: bundle.stopRule?.text || '', verdict: bundle.verdict || '', status: bundle.status } : { ...EMPTY, path: [] }));
   const [errs, setErrs] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +45,7 @@ export default function BundleEditor({ bundle, audiences, elements, onClose, onS
     if (closing && !f.verdict.trim()) er.verdict = 'Запишіть, що дізнались, — без цього тест не закривається';
     setErrs(er); if (Object.keys(er).length) return;
     setBusy(true); setError('');
-    const body = { name: f.name, code: f.code, hypothesis: f.hypothesis, audienceId: f.audienceId || null, product: f.product, promise: f.promise, angle: f.angle, path: f.path, creativeIds: f.creativeIds || [], testBudgetUsd: f.testBudgetUsd === '' ? null : Number(f.testBudgetUsd), stopRule: { text: f.stopRule }, verdict: f.verdict, status: f.status };
+    const body = { name: f.name, code: f.code, hypothesis: f.hypothesis, audienceId: f.audienceId || null, product: f.product, promise: f.promise, angle: f.angle, path: f.path, creativeIds: f.creativeIds || [], testBudgetUsd: f.testBudgetUsd === '' ? null : Number(f.testBudgetUsd), stopRule: { text: f.stopRule }, targets: (f.targets || []).filter((t) => t.metric && Number(String(t.value).replace(',', '.')) > 0), verdict: f.verdict, status: f.status };
     try { if (bundle) await api.patchBundle(bundle.id, body); else await api.createBundle(body); onSaved(); } catch (err) { setError(err.message); setBusy(false); }
   }
   async function remove() { setBusy(true); try { await api.deleteBundle(bundle.id); onSaved(); } catch (err) { setError(err.message); setBusy(false); } }
@@ -107,6 +108,19 @@ export default function BundleEditor({ bundle, audiences, elements, onClose, onS
             </div>
           ))}
           <button type="button" className="btn-ghost" onClick={() => setF({ ...f, path: [...f.path, { key: null, note: '' }] })}>Додати крок шляху</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="lbl">Цілі зв'язки (до 3 показників, з якими порівнюємо поточні цифри)</legend>
+        <div className="space-y-2">
+          {(f.targets || []).map((t, i) => (
+            <div key={i} className="flex gap-2 items-center">
+              <select aria-label={`Показник ${i + 1}`} className="inp !w-72" value={t.metric} onChange={(e) => setF({ ...f, targets: f.targets.map((x, j) => (j === i ? { ...x, metric: e.target.value } : x)) })}>{TARGET_METRICS.map(([k, label]) => <option key={k} value={k} disabled={f.targets.some((x, j) => j !== i && x.metric === k)}>{label}</option>)}</select>
+              <input aria-label={`Ціль ${i + 1}`} className="inp !w-32" inputMode="decimal" value={t.value} onChange={(e) => setF({ ...f, targets: f.targets.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} placeholder="Ціль" />
+              <button type="button" className="btn-ghost !px-2" onClick={() => setF({ ...f, targets: f.targets.filter((_, j) => j !== i) })} aria-label="Прибрати ціль">✕</button>
+            </div>
+          ))}
+          {(f.targets || []).length < 3 && <button type="button" className="btn-ghost" onClick={() => setF({ ...f, targets: [...(f.targets || []), { metric: (TARGET_METRICS.find(([k]) => !(f.targets || []).some((x) => x.metric === k)) || TARGET_METRICS[0])[0], value: '' }] })}>Додати ціль</button>}
         </div>
       </fieldset>
       <div className="grid gap-4 md:grid-cols-3">

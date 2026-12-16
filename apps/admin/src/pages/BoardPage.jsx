@@ -201,6 +201,7 @@ function SaleCell({ lane, target, canEdit, reload }) {
     <div className="text-xs space-y-1">
       <div className="text-2xl font-semibold leading-none">{m.sales}<span className="text-xs font-normal text-slate-400"> продажів на {fmt.money(m.revenue)}</span></div>
       <div>Ціна клієнта: <b style={{ color: COLOR[m.state] }}>{m.saleCost ? fmt.money(m.saleCost) : '—'}</b>{target ? <span className="text-slate-500"> · ціль {fmt.money(target)}</span> : null}</div>
+      {(lane.targets || []).map((t) => <div key={t.metric} className="text-slate-400">{t.label}: <b style={{ color: t.state === 'ok' ? '#34d399' : t.state === 'behind' ? '#fbbf24' : undefined }}>{t.current === null ? '—' : t.current}</b> <span className="text-slate-500">· ціль {t.better === 'low' ? 'не більше' : 'не менше'} {t.value}{t.unit ? ' ' + t.unit : ''}</span></div>)}
       {lane.bundle.product && <div className="text-slate-400">{lane.bundle.product}</div>}
       {lane.sales.map((s) => <div key={s.id} className="text-slate-400">{shortDate(s.soldAt)}: +{s.qty}{s.note ? ` — ${s.note}` : ''}</div>)}
       {canEdit && (open ? (
