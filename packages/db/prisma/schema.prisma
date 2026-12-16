@@ -42,6 +42,8 @@ model Project {
   stepEvents  StepEvent[]
   clicks      Click[]
   audiences   Audience[]
+  products    Product[]
+  leadMagnets LeadMagnet[]
   bundles     Bundle[]
   clients     Client[]
   actions     ActionLog[]
@@ -635,4 +637,71 @@ model Proposal {
   @@unique([projectId, externalId])
   @@index([projectId, status])
   @@map("proposals")
+}
+
+/// Продукт проєкту: маркетингова картка, з якої беруть реклама, лендінги й контент-платформа.
+/// Ціни й комісії партнерам живуть у партнерському кабінеті (це вітрина), тут усе, що потрібно, щоб писати про продукт.
+model Product {
+  id              String       @id @default(cuid())
+  projectId       String       @map("project_id")
+  /// Короткий код (латиниця): за ним продукт зв'язують із партнерським кабінетом і сайтами.
+  code            String
+  name            String
+  status          String       @default("active") // active | draft | paused
+  /// Код продукту екосистеми в SSO (crm, flows, ads, org…), якщо це наш сервіс.
+  serviceCode     String?      @map("service_code")
+  price           String?
+  /// Що це і що людина отримує.
+  summary         String?      @db.Text
+  /// Для кого продукт (ЦА), болі, які він закриває, і трансформація «до/після». Перенесено з контент-платформи.
+  audience        String?      @db.Text
+  pains           String?      @db.Text
+  transformation  String?      @db.Text
+  /// Пріоритет (1 = головний).
+  priority        Int?
+  /// Унікальна торгова пропозиція одним реченням.
+  utp             String?      @db.Text
+  /// Переваги саме цього продукту, які варто використовувати в рекламі (список текстів).
+  advantages      Json         @default("[]")
+  landingUrl      String?      @map("landing_url")
+  presentationUrl String?      @map("presentation_url")
+  notes           String?      @db.Text
+  /// Короткий аналіз конкурентів (на потім): список {name, url, note}.
+  competitors     Json         @default("[]")
+  sortOrder       Int          @default(0) @map("sort_order")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @default(now()) @updatedAt @map("updated_at")
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  leadMagnets     LeadMagnet[]
+
+  @@unique([projectId, code])
+  @@map("products")
+}
+
+/// Лід-магніт продукту: безкоштовний або дешевий крок перед продажем (карта, квіз, зошит, аудит).
+model LeadMagnet {
+  id         String   @id @default(cuid())
+  projectId  String   @map("project_id")
+  productId  String   @map("product_id")
+  name       String
+  kind       String   @default("other") // quiz | pdf | bot | table | audit | other
+  status     String   @default("active") // active | draft | paused
+  /// Слово-код, якщо людина просить його в чаті.
+  keyword    String?
+  price      String?
+  /// Що людина отримує.
+  what       String?  @db.Text
+  url        String?
+  /// Воронка Flows, що його видає (код чи назва), бот і базовий параметр посилання t.me/<бот>?start=<параметр>.
+  botFunnel  String?  @map("bot_funnel")
+  botUsername String? @map("bot_username")
+  baseStartParam String? @map("base_start_param")
+  notes      String?  @db.Text
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("lead_magnets")
 }

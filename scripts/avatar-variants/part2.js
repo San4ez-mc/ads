@@ -2,7 +2,7 @@
 module.exports = [
   {
     project: 'FINEKO',
-    product: 'ШІ-помічник для експертів',
+    product: 'ШІ-продавець для експертів',
     variants: [
       {
         name: 'Ірина · психолог з потоком заявок', age: 35, gender: 'жінка',

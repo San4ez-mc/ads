@@ -7,6 +7,7 @@ import { api, fmt } from '../api/client';
 const NAV = [
   { to: '/', label: 'Карта', page: 'map', end: true },
   { to: '/analytics', label: 'Аналітика', page: 'map' },
+  { to: '/products', label: 'Продукти', page: 'map' },
   { to: '/creatives', label: 'Креативи', page: 'creatives' },
   { to: '/history', label: 'Історія', page: 'ads' },
   { to: '/sites', label: 'Сайти', page: 'ads' },

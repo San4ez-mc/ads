@@ -28,6 +28,8 @@ const RULES = [
   [(m, p) => /^\/analytics(\/|$)/.test(p), ['clients', 'bundles']],
   [(m, p) => m === 'GET' && /^\/avatars(\/|$)/.test(p), ['bundles', 'map', 'ads']],
   [(m, p) => /^\/avatars(\/|$)/.test(p), ['bundles']],
+  [(m, p) => m === 'GET' && /^\/products(\/|$)/.test(p), ['bundles', 'map', 'ads', 'creatives']],
+  [(m, p) => /^\/(products|lead-magnets)(\/|$)/.test(p), ['bundles']],
   [(m, p) => /^\/notes(\/|$)/.test(p), ['creatives', 'map']],
   [(m, p) => /^\/import(\/|$)/.test(p), ['connections']],
   [(m, p) => m === 'GET' && /^\/proposals(\/|$)/.test(p), ['ads', 'map']],
@@ -56,7 +58,7 @@ function isAllowed(access, method, path) {
 
 // Що дозволено ключу проєкту (воронкам): читати зведення й оголошення, запускати синхронізацію. Ключі й налаштування — ні.
 const KEY_ALLOWED = [
-  ['GET', /^\/(ads|overview|map|bundles|advice|report|sync\/runs|project)(\/|$)/],
+  ['GET', /^\/(ads|overview|map|bundles|advice|report|sync\/runs|project|products)(\/|$)/],
   ['POST', /^\/sync\/run$/],
   // Щоденна передача даних реклами з конектора й пропозиції розбору: лише записи в платформі, кабінет не змінюється.
   ['GET', /^\/(experiments|proposals)(\/|$)/],

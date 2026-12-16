@@ -30,6 +30,7 @@ const notesRouter = require('./routes/notes');
 const importsRouter = require('./routes/imports');
 const proposalsRouter = require('./routes/proposals');
 const avatarsRouter = require('./routes/avatars');
+const productsRouter = require('./routes/products');
 const boardRouter = require('./routes/board');
 
 const app = express();
@@ -64,7 +65,7 @@ app.get('/health', asyncHandler(async (req, res) => {
 
 app.use(authSsoRouter);
 app.use('/api', projects.admin);
-app.use('/api', resolveProject, projects.scoped, connectionsRouter, adsRouter, mapRouter, bundlesRouter, adviceRouter, creativesRouter, actionsRouter, clientsRouter, planRouter, launchesRouter, experimentsRouter, sitesRouter, notesRouter, importsRouter, proposalsRouter, avatarsRouter, boardRouter);
+app.use('/api', resolveProject, projects.scoped, connectionsRouter, adsRouter, mapRouter, bundlesRouter, adviceRouter, creativesRouter, actionsRouter, clientsRouter, planRouter, launchesRouter, experimentsRouter, sitesRouter, notesRouter, importsRouter, proposalsRouter, avatarsRouter, productsRouter, boardRouter);
 
 // Продакшн: зібрана адмінка (npm run build:admin → public/admin) роздається цим же процесом.
 const ADMIN_DIST = path.join(__dirname, '../../../public/admin');
