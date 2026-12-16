@@ -1,3 +1,4 @@
+try { if (localStorage.getItem('ads-theme') === 'light') document.documentElement.classList.add('light'); } catch (e) { /* тема за замовчуванням темна */ }
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';

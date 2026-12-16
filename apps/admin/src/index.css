@@ -2,6 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Теми: шкала slate береться зі змінних. Світла тема дзеркалить шкалу, тож усі наявні класи працюють в обох. */
+:root { --s-50: 248 250 252; --s-100: 241 245 249; --s-200: 226 232 240; --s-300: 203 213 225; --s-400: 148 163 184; --s-500: 100 116 139; --s-600: 71 85 105; --s-700: 51 65 85; --s-800: 30 41 59; --s-900: 15 23 42; --s-950: 2 6 23; }
+html.light { --s-50: 2 6 23; --s-100: 15 23 42; --s-200: 30 41 59; --s-300: 51 65 85; --s-400: 71 85 105; --s-500: 100 116 139; --s-600: 148 163 184; --s-700: 203 213 225; --s-800: 226 232 240; --s-900: 255 255 255; --s-950: 241 245 249; color-scheme: light; }
+html.light .text-white { color: rgb(15 23 42); }
+html.light .btn-primary, html.light .bg-violet-600.text-white, html.light .bg-brand.text-white, html.light .hover\:bg-brand:hover { color: #fff; }
+html.light .text-violet-200 { color: #5b21b6; }
+html.light .text-violet-300 { color: #6d28d9; }
+html.light .text-brand-light { color: #6d28d9; }
+html.light .text-emerald-300 { color: #047857; }
+html.light .text-emerald-200 { color: #047857; }
+html.light .text-sky-300 { color: #0369a1; }
+html.light .text-amber-300 { color: #b45309; }
+html.light .text-amber-200 { color: #b45309; }
+html.light .text-orange-300 { color: #c2410c; }
+html.light .text-rose-300 { color: #be123c; }
+html.light .text-red-300 { color: #b91c1c; }
+html.light .text-red-200 { color: #b91c1c; }
+html.light ::-webkit-scrollbar-track { background: rgb(241 245 249); }
+
 /* Власник просив щільніше: один розмір шрифту зменшує всі відступи й тексти разом. */
 html { font-size: 14px; }
 body { @apply bg-slate-950 text-slate-100; }

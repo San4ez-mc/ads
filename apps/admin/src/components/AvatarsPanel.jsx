@@ -27,7 +27,7 @@ function look(a) {
 }
 function Face({ a, size = 'md' }) {
   const [g, icon] = look(a);
-  const dim = size === 'lg' ? 'w-20 h-20 text-4xl' : 'w-12 h-12 text-2xl';
+  const dim = size === 'lg' ? 'w-14 h-14 text-3xl' : 'w-12 h-12 text-2xl';
   if (a.photoUrl) return <img src={a.photoUrl} alt="" className={clsx('rounded-2xl object-cover shrink-0', dim)} />;
   return <div aria-hidden="true" className={clsx('shrink-0 rounded-2xl bg-gradient-to-br flex items-center justify-center select-none ring-1 ring-white/20', g, dim)}>{icon}</div>;
 }
@@ -38,7 +38,7 @@ const bullets = (s) => String(s || '').split(/\n+|;\s+|(?<=[.!?])\s+(?=[А-ЯІ�
 function Block({ title, children, tone = '' }) {
   return (
     <section className={clsx('rounded-2xl p-4', tone || 'bg-slate-900/60 ring-1 ring-slate-800')}>
-      <h3 className="text-[13px] font-semibold uppercase tracking-wide text-slate-400 mb-2">{title}</h3>
+      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2">{title}</h3>
       {children}
     </section>
   );
@@ -46,14 +46,14 @@ function Block({ title, children, tone = '' }) {
 function List({ text }) {
   const items = bullets(text);
   if (!items.length) return null;
-  return <ul className="space-y-2">{items.map((t, i) => <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed text-slate-100"><span className="mt-2 w-1.5 h-1.5 rounded-full bg-violet-400 shrink-0" aria-hidden="true" />{t}</li>)}</ul>;
+  return <ul className="space-y-2">{items.map((t, i) => <li key={i} className="flex gap-2.5 text-[13px] leading-relaxed text-slate-100"><span className="mt-2 w-1.5 h-1.5 rounded-full bg-violet-400 shrink-0" aria-hidden="true" />{t}</li>)}</ul>;
 }
 function Facts({ rows }) {
   const r = rows.filter(([, v]) => v);
   if (!r.length) return null;
   return (
     <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
-      {r.map(([l, v]) => <div key={l}><dt className="text-xs text-slate-500">{l}</dt><dd className="text-[15px] leading-relaxed text-slate-100 mt-0.5">{v}</dd></div>)}
+      {r.map(([l, v]) => <div key={l}><dt className="text-xs text-slate-500">{l}</dt><dd className="text-[13px] leading-relaxed text-slate-100 mt-0.5">{v}</dd></div>)}
     </dl>
   );
 }
@@ -68,7 +68,7 @@ function Detail({ a, onClose }) {
         <header className="sticky top-0 z-10 bg-slate-950/95 backdrop-blur border-b border-slate-800 px-5 py-4 flex items-center gap-4">
           <Face a={a} size="lg" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-semibold text-white leading-snug">{a.name}</h2>
+            <h2 className="text-base font-semibold text-white leading-snug">{a.name}</h2>
             <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
               {a.product && <span className="px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300">{a.product}</span>}
               {pr && <span className={clsx('px-2 py-0.5 rounded-full', PRIO_CLS[pr])}>{prio(a)}</span>}
@@ -79,21 +79,21 @@ function Detail({ a, onClose }) {
         </header>
 
         <div className="p-5 space-y-4">
-          {p.hook && <Block title="УТП для цього аватара" tone="bg-violet-500/10 ring-1 ring-violet-500/40"><p className="text-[17px] leading-relaxed text-white">{p.hook}</p></Block>}
+          {p.hook && <Block title="УТП для цього аватара" tone="bg-violet-500/10 ring-1 ring-violet-500/40"><p className="text-[15px] leading-relaxed text-white">{p.hook}</p></Block>}
           {(p.cold || p.warm) && (
             <div className="grid md:grid-cols-2 gap-4">
               {[['cold', 'Холодна аудиторія', 'bg-sky-500/10 ring-1 ring-sky-500/30'], ['warm', 'Тепла аудиторія', 'bg-orange-500/10 ring-1 ring-orange-500/30']].map(([k2, t, tone]) => p[k2] && (
                 <Block key={k2} title={t} tone={tone}>
-                  <p className="text-[16px] font-medium text-white leading-snug">{p[k2].angle}</p>
-                  <p className="mt-2 text-[15px] leading-relaxed text-slate-200">{p[k2].text}</p>
+                  <p className="text-sm font-medium text-white leading-snug">{p[k2].angle}</p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-slate-200">{p[k2].text}</p>
                   <p className="mt-3 text-xs text-slate-400">Куди ведемо</p>
                   <p className="text-sm text-slate-100">{p[k2].step}</p>
                 </Block>
               ))}
             </div>
           )}
-          {(sv || p.solvencyWhy) && <Block title="Чи заплатить"><p className="text-[15px] leading-relaxed text-slate-100"><b className="text-white">{sv ? sv[0].toUpperCase() + sv.slice(1) : ''}.</b> {p.solvencyWhy}</p></Block>}
-          {p.quote && <blockquote className="border-l-4 border-violet-500/60 pl-4 py-1 text-[16px] italic leading-relaxed text-slate-200">{p.quote}</blockquote>}
+          {(sv || p.solvencyWhy) && <Block title="Чи заплатить"><p className="text-[13px] leading-relaxed text-slate-100"><b className="text-white">{sv ? sv[0].toUpperCase() + sv.slice(1) : ''}.</b> {p.solvencyWhy}</p></Block>}
+          {p.quote && <blockquote className="border-l-4 border-violet-500/60 pl-4 py-1 text-sm italic leading-relaxed text-slate-200">{p.quote}</blockquote>}
           {a.pains && <Block title="Що його болить"><List text={a.pains} /></Block>}
           {Array.isArray(p.situational) && p.situational.length > 0 && <Block title="Ситуативні приводи: що сталось сьогодні чи вчора" tone="bg-amber-500/10 ring-1 ring-amber-500/30"><List text={p.situational.join('\n')} /></Block>}
           <div className="grid md:grid-cols-2 gap-4">

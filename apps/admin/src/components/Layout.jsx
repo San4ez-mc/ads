@@ -68,6 +68,7 @@ export default function Layout() {
               {role === 'superadmin' && <option value="new">+ Новий проєкт…</option>}
             </select>
             <span className="text-xs text-slate-500 hidden lg:inline">{user?.email}</span>
+            <button type="button" className="btn-ghost !px-2.5 !py-1.5 text-xs" aria-label="Змінити тему: світла чи темна" title="Світла / темна тема" onClick={() => { const on = document.documentElement.classList.toggle('light'); try { localStorage.setItem('ads-theme', on ? 'light' : 'dark'); } catch (e) { /* без збереження */ } }}>◐</button>
             <button className="btn-ghost !px-2.5 !py-1.5 text-xs" onClick={logout}>Вийти</button>
           </div>
         </div>
