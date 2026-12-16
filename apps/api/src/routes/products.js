@@ -14,7 +14,7 @@ const MAGNET_KINDS = ['quiz', 'pdf', 'bot', 'table', 'audit', 'other'];
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const orNull = (v, n) => clip(v, n) || null;
 const url = (v) => { const s = clip(v, 500); if (!s) return null; if (!/^https?:\/\//i.test(s)) throw new ValidationError('Посилання має починатися з http:// або https://'); return s; };
-const list = (v) => (Array.isArray(v) ? v : String(v ?? '').split('\n')).map((x) => clip(x, 300)).filter(Boolean).slice(0, 20);
+const list = (v) => (Array.isArray(v) ? v : String(v ?? '').split('\n')).map((x) => clip(x, 600)).filter(Boolean).slice(0, 20);
 
 function productData(b, create) {
   const d = {};
@@ -30,10 +30,11 @@ function productData(b, create) {
   if (b.priority !== undefined) { const n = b.priority === null || b.priority === '' ? null : Number(b.priority); if (n !== null && !(Number.isInteger(n) && n > 0 && n < 100)) throw new ValidationError('Пріоритет — ціле число від 1'); d.priority = n; }
   if (b.utp !== undefined) d.utp = orNull(b.utp, 2000);
   if (b.advantages !== undefined) d.advantages = list(b.advantages);
+  if (b.imageUrl !== undefined) d.imageUrl = url(b.imageUrl);
   if (b.landingUrl !== undefined) d.landingUrl = url(b.landingUrl);
   if (b.presentationUrl !== undefined) d.presentationUrl = url(b.presentationUrl);
   if (b.notes !== undefined) d.notes = orNull(b.notes, 4000);
-  if (b.competitors !== undefined) d.competitors = Array.isArray(b.competitors) ? b.competitors.slice(0, 20) : [];
+  if (b.competitors !== undefined) d.competitors = (Array.isArray(b.competitors) ? b.competitors : []).slice(0, 20).map((c) => ({ name: clip(c?.name, 200), what: clip(c?.what, 1000), weakness: clip(c?.weakness, 1000), source: clip(c?.source, 300) })).filter((c) => c.name);
   return d;
 }
 
@@ -56,7 +57,7 @@ function magnetData(b, create) {
 const publicMagnet = (m) => ({ id: m.id, productId: m.productId, name: m.name, kind: m.kind, status: m.status, keyword: m.keyword, price: m.price, what: m.what, url: m.url, botFunnel: m.botFunnel, botUsername: m.botUsername, baseStartParam: m.baseStartParam, notes: m.notes });
 const publicProduct = (p, avatarCount) => ({
   id: p.id, code: p.code, name: p.name, status: p.status, serviceCode: p.serviceCode, price: p.price, summary: p.summary, audience: p.audience, pains: p.pains, transformation: p.transformation, priority: p.priority, utp: p.utp,
-  advantages: Array.isArray(p.advantages) ? p.advantages : [], landingUrl: p.landingUrl, presentationUrl: p.presentationUrl, notes: p.notes,
+  advantages: Array.isArray(p.advantages) ? p.advantages : [], imageUrl: p.imageUrl, landingUrl: p.landingUrl, presentationUrl: p.presentationUrl, notes: p.notes,
   competitors: Array.isArray(p.competitors) ? p.competitors : [], updatedAt: p.updatedAt, avatarCount,
   leadMagnets: (p.leadMagnets || []).map(publicMagnet),
 });

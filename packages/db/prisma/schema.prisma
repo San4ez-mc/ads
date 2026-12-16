@@ -663,6 +663,7 @@ model Product {
   utp             String?      @db.Text
   /// Переваги саме цього продукту, які варто використовувати в рекламі (список текстів).
   advantages      Json         @default("[]")
+  imageUrl        String?      @map("image_url")
   landingUrl      String?      @map("landing_url")
   presentationUrl String?      @map("presentation_url")
   notes           String?      @db.Text
