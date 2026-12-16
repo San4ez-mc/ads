@@ -363,21 +363,32 @@ function openReadable(flow, nodes, box) {
   flow.setViewport({ x: 24 - left * zoom, y: 16, zoom });
 }
 
+function Spinner({ text, big = false }) {
+  return (
+    <div role="status" aria-live="polite" className={`flex items-center justify-center gap-3 text-slate-400 ${big ? 'h-64' : ''}`}>
+      <span aria-hidden="true" className={`inline-block rounded-full border-2 border-slate-600 border-t-brand animate-spin ${big ? 'w-8 h-8' : 'w-4 h-4'}`} />
+      <span className="text-sm">{text}</span>
+    </div>
+  );
+}
+
 export default function FunnelMap({ query, who, version, tools, bundles, bundleId, onBundle, onEditBundle, onJump, controls, actions }) {
   const box = useRef(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const key = JSON.stringify(query);
-  useEffect(() => { setError(''); api.plan(JSON.parse(key)).then(setData).catch((e) => setError(e.message)); }, [key, version]);
+  useEffect(() => { setError(''); setLoading(true); api.plan(JSON.parse(key)).then(setData).catch((e) => setError(e.message)).finally(() => setLoading(false)); }, [key, version]);
   // Вибраний під картою аватар звужує й карту до його зв'язок.
   const shown = useMemo(() => (data && who ? { ...data, lanes: data.lanes.filter((l) => l.bundle.audience?.id === who) } : data), [data, who]);
   const { nodes, edges } = useMemo(() => (shown ? buildPlanMap(shown, tools.advice, tools.handlers) : { nodes: [], edges: [] }), [shown, tools.advice, tools.handlers]);
   if (error) return <div className="card p-6 text-red-300 text-sm">{error}</div>;
-  if (!shown) return <div className="text-slate-500 text-sm">Завантаження карти…</div>;
+  if (!shown) return <div className="card"><Spinner big text="Завантажуємо карту…" /></div>;
   return (
     <EditBundleContext.Provider value={onEditBundle}>
       <JumpContext.Provider value={onJump || (() => jumpTo('under-map'))}>
-      <section aria-label="Карта воронок" className="flex flex-col gap-2" style={{ height: 'calc(100vh - 100px)', minHeight: 560 }}>
+      <section aria-label="Карта воронок" className="relative flex flex-col gap-2" style={{ height: 'calc(100vh - 100px)', minHeight: 560 }}>
+        {loading && <div className="absolute right-3 top-3 z-20 rounded-full bg-slate-900/90 ring-1 ring-slate-700 px-3 py-1.5"><Spinner text="Оновлюємо карту…" /></div>}
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-semibold mr-1">Карта</h1>
           <select aria-label="Зв'язка" className="inp !w-auto max-w-[320px] !py-1" value={bundleId} onChange={(e) => onBundle(e.target.value)}>

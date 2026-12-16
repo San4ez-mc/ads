@@ -494,7 +494,7 @@ export default function BoardPage() {
     try { const [a, e] = await Promise.all([api.audiences(), api.elements()]); setBundleEdit({ bundle, audiences: a.audiences, elements: e.elements }); } catch (e) { setError(e.message); }
   }
 
-  if (!data) return <div className="text-slate-500 text-sm">{error || 'Завантаження…'}</div>;
+  if (!data) return error ? <div role="alert" className="text-red-300 text-sm">{error}</div> : <div role="status" aria-live="polite" className="flex items-center justify-center gap-3 h-64 text-slate-400"><span aria-hidden="true" className="inline-block w-8 h-8 rounded-full border-2 border-slate-600 border-t-brand animate-spin" /><span className="text-sm">Завантажуємо карту…</span></div>;
   const byAvatar = new Map(data.avatars.map((a) => [a.id, a]));
   const current = data.lanes.find((l) => l.bundle.id === picked) || data.lanes[0];
   const used = new Set(data.lanes.map((l) => l.bundle.audience?.id));
