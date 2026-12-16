@@ -29,8 +29,10 @@ function Cover({ p, className = '', big = false }) {
   if (p.imageUrl) return <div className={`relative overflow-hidden ${className}`}><img src={p.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /></div>;
   return (
     <div className={`relative overflow-hidden bg-gradient-to-br ${g} ${className}`}>
-      <div className="absolute -right-6 -bottom-8 text-[110px] leading-none opacity-20 select-none" aria-hidden="true">{icon}</div>
-      <div className={`absolute left-4 top-3 select-none ${big ? 'text-5xl' : 'text-3xl'}`} aria-hidden="true">{icon}</div>
+      <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.35) 1px, transparent 1px)', backgroundSize: '18px 18px' }} aria-hidden="true" />
+      <div className="absolute -left-10 -top-16 w-64 h-64 rounded-full bg-white/15 blur-3xl" aria-hidden="true" />
+      <div className="absolute right-10 -bottom-20 w-72 h-72 rounded-full bg-black/25 blur-3xl" aria-hidden="true" />
+      <div className={`absolute left-4 top-3 select-none rounded-2xl bg-black/25 ring-1 ring-white/30 backdrop-blur flex items-center justify-center ${big ? 'w-16 h-16 text-4xl' : 'w-11 h-11 text-2xl'}`} aria-hidden="true">{icon}</div>
     </div>
   );
 }
