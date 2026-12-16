@@ -174,20 +174,23 @@ const PERSON_COLORS = ['#a78bfa', '#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#
 export const personColor = (name) => PERSON_COLORS[[...String(name || '?')].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % PERSON_COLORS.length];
 const LANE_HEAD = 120; const PLAN_CARD_W = 300; const PLAN_CARD_H = 430; const LANE_GAP = 90; const PATH_GAP = 150;
 
-function frameElement(nodes, e, x, y, pre) {
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+function frameElement(nodes, e, x, y, pre, links = []) {
+  const head = EL_HEAD + (links.length ? Math.min(links.length, 6) * 30 + 12 : 0);
   const side = e.steps.filter((s) => s.branch === 'side'); const main = e.steps.filter((s) => s.branch !== 'side');
   const orders = [...new Set(main.map((s) => s.order))].sort((a, b) => a - b);
   const rows = Math.max(1, ...orders.map((o) => main.filter((s) => s.order === o).length));
   const cols = Math.max(orders.length, side.length, 1);
   const width = FRAME_PAD * 2 + cols * STEP_W + Math.max(0, cols - 1) * STEP_GAP_X;
   const mainH = rows * STEP_H + (rows - 1) * STEP_GAP_Y;
-  const height = EL_HEAD + mainH + (side.length ? STEP_GAP_Y + 30 + STEP_H : 0) + FRAME_PAD;
+  const height = head + mainH + (side.length ? STEP_GAP_Y + 30 + STEP_H : 0) + FRAME_PAD;
   const frameId = `${pre}el:${e.key}`;
-  nodes.push({ id: frameId, type: 'element', position: { x, y }, draggable: false, selectable: false, data: { element: e }, style: { width, height } });
+  nodes.push({ id: frameId, type: 'element', position: { x, y }, draggable: false, selectable: false, data: { element: e, links: links.slice(0, 6) }, style: { width, height } });
   const first = main.length ? main.reduce((a, b) => (b.order < a.order ? b : a)) : null;
   const firstPeople = first && first.people !== null ? first.people : null;
   const inner = [];
-  side.forEach((s, i) => inner.push({ id: `${pre}st:${e.key}|${s.key}`, type: 'step', parentId: frameId, extent: 'parent', draggable: false, selectable: false, position: { x: FRAME_PAD + i * (STEP_W + STEP_GAP_X), y: EL_HEAD + mainH + STEP_GAP_Y + 30 }, data: { step: s, side: true, people: s.people, unknown: 0, amount: 0, fromPrev: null, fromFirst: firstPeople ? Math.round((s.people / firstPeople) * 1000) / 10 : null }, style: { width: STEP_W, height: STEP_H } }));
+  side.forEach((s, i) => inner.push({ id: `${pre}st:${e.key}|${s.key}`, type: 'step', parentId: frameId, extent: 'parent', draggable: false, selectable: false, position: { x: FRAME_PAD + i * (STEP_W + STEP_GAP_X), y: head + mainH + STEP_GAP_Y + 30 }, data: { step: s, side: true, people: s.people, unknown: 0, amount: 0, fromPrev: null, fromFirst: firstPeople ? Math.round((s.people / firstPeople) * 1000) / 10 : null }, style: { width: STEP_W, height: STEP_H } }));
   const edges = [];
   for (const s of main) {
     const col = orders.indexOf(s.order); const same = main.filter((q) => q.order === s.order); const row = same.indexOf(s);
@@ -195,12 +198,15 @@ function frameElement(nodes, e, x, y, pre) {
     const prev = prevStep(main, s);
     const id = `${pre}st:${e.key}|${s.key}`;
     const fromPrev = prev && prev.people ? Math.round(((s.people || 0) / prev.people) * 1000) / 10 : null;
-    inner.push({ id, type: 'step', parentId: frameId, extent: 'parent', draggable: false, selectable: false, position: { x: FRAME_PAD + col * (STEP_W + STEP_GAP_X), y: EL_HEAD + offset + row * (STEP_H + STEP_GAP_Y) }, data: { step: s, people: s.people, unknown: 0, amount: 0, fromPrev, fromFirst: null }, style: { width: STEP_W, height: STEP_H } });
+    inner.push({ id, type: 'step', parentId: frameId, extent: 'parent', draggable: false, selectable: false, position: { x: FRAME_PAD + col * (STEP_W + STEP_GAP_X), y: head + offset + row * (STEP_H + STEP_GAP_Y) }, data: { step: s, people: s.people, unknown: 0, amount: 0, fromPrev, fromFirst: null }, style: { width: STEP_W, height: STEP_H } });
     if (prev) edges.push({ id: `${pre}e:${id}`, source: `${pre}st:${e.key}|${prev.key}`, target: id, style: { stroke: '#475569', strokeWidth: 1.5 } });
   }
   nodes.push(...inner);
   return { frameId, width, height, edges };
 }
+
+// Підпис на лінії: ім'я людини, щоб було видно, чий це шлях (тексти лендінгів і воронок пишуться під конкретну людину).
+const edgeName = (text, color) => (text ? { label: text, labelStyle: { fill: color, fontWeight: 700, fontSize: 13 }, labelBgStyle: { fill: '#0f172a', fillOpacity: 1 }, labelBgPadding: [6, 3], labelBgBorderRadius: 6 } : {});
 
 export function buildPlanMap(data, advice = null, handlers = {}) {
   const nodes = []; const edges = [];
@@ -226,12 +232,15 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     let rowCursor = 0; const groupRows = [];
     for (const [name, list] of [...groupsMap.entries()].sort((x, y) => y[1].length - x[1].length)) {
       const startRow = rowCursor;
-      list.forEach((a, i) => left.push({ kind: 'ad', a, row: startRow + Math.floor(i / cols), col: i % cols }));
+      list.forEach((a, i) => left.push({ kind: 'ad', a, row: startRow + Math.floor(i / cols), col: i % cols, group: name }));
       rowCursor += Math.ceil(list.length / cols);
       groupRows.push({ name, from: startRow, to: rowCursor - 1 });
     }
-    if (!left.length) { left.push({ kind: 'add', row: 0, col: 0 }); groupRows.push({ name: lane.bundle.audience?.name || '', from: 0, to: 0 }); rowCursor = 1; }
+    if (!left.length) { left.push({ kind: 'add', row: 0, col: 0, group: lane.bundle.audience?.name || '' }); groupRows.push({ name: lane.bundle.audience?.name || '', from: 0, to: 0 }); rowCursor = 1; }
     const rowsN = rowCursor;
+    const personNames = groupRows.map((g) => g.name).filter(Boolean);
+    const pathColor = personNames.length === 1 ? personColor(personNames[0]) : '#8b5cf6';
+    const pathName = personNames.length <= 2 ? personNames.join(' · ') : `${personNames.length} аватари`;
     const idOf = (it) => (it.kind === 'ad' ? `${pre}ad:${it.a.externalId}` : `${pre}add`);
     const adHints = lane.ads.some((a) => advice?.ads[a.externalId]);
     const cellH = (lane.ads.length ? AD_H + GAP : PLAN_CARD_H + GAP) + (adHints ? HINT_H + GAP : 0);
@@ -251,14 +260,16 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     for (let i = 0; i < lane.path.length; i += 1) {
       const it = lane.path[i];
       let id; let w; let h;
-      if (it.kind === 'element') { const r = frameElement(nodes, it.element, x, bodyY, pre); id = r.frameId; w = r.width; h = r.height; edges.push(...r.edges); }
+      if (it.kind === 'element') { const dom = String(it.element.domain || '').replace(/^www\./, ''); const seen = new Set(); const links = [];
+        for (const ad of lane.ads) { const u = ad.creative?.linkUrl; if (!u || !dom || hostOf(u) !== dom) continue; const who = avatarName(lane, ad); const k = `${who}|${u}`; if (seen.has(k)) continue; seen.add(k); links.push({ url: u, avatar: who, number: ad.creative?.content2?.number || null }); }
+        const r = frameElement(nodes, it.element, x, bodyY, pre, links); id = r.frameId; w = r.width; h = r.height; edges.push(...r.edges); }
       else { id = `${pre}note:${i}`; w = 300; h = 150; nodes.push({ id, type: 'note', position: { x, y: bodyY }, draggable: false, selectable: false, data: { note: it.note }, style: { width: w, height: h } }); }
       // Підказки під елементом шляху.
       const eh = it.kind === 'element' ? advice?.elements[it.element.key] : null;
       let hintId = null; const frameH = h;
       if (eh) { hintId = `${pre}hint:el:${it.element.key}`; nodes.push(hintNode(hintId, eh, x, bodyY, Math.min(w, 520), null)); h += HINT_H + 16; }
       pathNodes.push({ id, x, w, h, hintId, frameH });
-      if (prevId) edges.push({ id: `${pre}p:${prevId}>${id}`, source: prevId, target: id, style: { stroke: '#8b5cf6', strokeWidth: 2 }, animated: true });
+      if (prevId) edges.push({ id: `${pre}p:${prevId}>${id}`, source: prevId, target: id, style: { stroke: pathColor, strokeWidth: 2 }, animated: true, ...edgeName(pathName, pathColor) });
       prevId = id; x += w + PATH_GAP; maxH = Math.max(maxH, h);
     }
     // Вертикальне вирівнювання шляху по центру доріжки.
@@ -283,13 +294,14 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     // 3) Продаж зліва направо останнім.
     const saleId = `${pre}sale`;
     nodes.push({ id: saleId, type: 'sale', position: { x, y: bodyY + (laneBody - 300) / 2 }, draggable: false, selectable: false, data: { people: m.hasAds ? m.sales : null, amount: m.revenue, spend: m.spend, cost: m.saleCost, target: data.target }, style: { width: 320, height: 300 } });
-    if (prevId) edges.push({ id: `${pre}p:${prevId}>${saleId}`, source: prevId, target: saleId, style: { stroke: '#34d399', strokeWidth: 2 } });
+    if (prevId) edges.push({ id: `${pre}p:${prevId}>${saleId}`, source: prevId, target: saleId, style: { stroke: personNames.length === 1 ? pathColor : '#34d399', strokeWidth: 2 }, ...edgeName(pathName, pathColor) });
 
     // 4) Лінії від креативів до першого елемента шляху (пунктир, поки реклама не запущена).
     if (pathNodes.length) for (const id of leftNodes) {
       const launched = id.includes(':ad:');
       const ad = launched ? lane.ads.find((a) => id.endsWith(`:ad:${a.externalId}`)) : null;
-      edges.push({ id: `${pre}c:${id}`, source: id, target: pathNodes[0].id, style: { stroke: ad ? (COLOR[ad.verdict] || COLOR.few) : '#64748b', strokeWidth: ad ? 3 : 1.5, strokeDasharray: ad ? undefined : '6 5' } });
+      const who = left.find((it) => idOf(it) === id)?.group || '';
+      edges.push({ id: `${pre}c:${id}`, source: id, target: pathNodes[0].id, style: { stroke: ad ? (COLOR[ad.verdict] || COLOR.few) : '#64748b', strokeWidth: ad ? 3 : 1.5, strokeDasharray: ad ? undefined : '6 5' }, ...edgeName(who, personColor(who)) });
     }
     y = bodyY + laneBody + LANE_GAP;
   }

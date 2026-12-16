@@ -130,6 +130,22 @@ function SetLabel({ data }) {
   );
 }
 
+// Посилання з параметрами, за якими реклама веде на цей сайт: видно аватар (av), версію (v), біль (pain) і мітки реклами.
+function LinkRow({ l }) {
+  let params = []; try { params = [...new URL(l.url).searchParams.entries()]; } catch { /* не посилання */ }
+  const main = params.filter(([k]) => ['av', 'v', 'pain'].includes(k)); const rest = params.length - main.length;
+  const color = personColor(l.avatar);
+  return (
+    <div className="flex items-center gap-2 text-sm" title={l.url}>
+      {l.avatar && <span className="shrink-0 font-semibold" style={{ color }}>{l.avatar}</span>}
+      {main.length ? main.map(([k, v]) => <span key={k} className={clsx('shrink-0 rounded px-1.5 py-0.5', k === 'av' ? 'bg-violet-500/20 text-violet-200' : k === 'v' ? 'bg-amber-500/20 text-amber-200' : 'bg-slate-700 text-slate-200')}>{k}={v}</span>) : <span className="shrink-0 text-slate-500">без av і v</span>}
+      {rest > 0 && <span className="shrink-0 text-slate-500">+{rest} міток</span>}
+      <span className="min-w-0 flex-1 truncate text-slate-500">{l.url}</span>
+      <button type="button" style={{ pointerEvents: 'all' }} className="nodrag nopan shrink-0 rounded border border-slate-600 px-2 text-slate-300 hover:bg-slate-800" onClick={(e) => { e.stopPropagation(); navigator.clipboard?.writeText(l.url); }}>копіювати</button>
+    </div>
+  );
+}
+
 function ElementNode({ data }) {
   const e = data.element;
   return (
@@ -137,6 +153,7 @@ function ElementNode({ data }) {
       <Handle type="target" position={Position.Left} style={hidden} />
       <Handle type="source" position={Position.Right} style={hidden} />
       <div className="px-5 pt-4"><span className="text-base text-brand-light mr-3">{TYPE[e.type] || e.type}</span><span className="text-2xl font-medium">{e.name}</span>{e.domain && <span className="text-base text-slate-500 ml-3">{e.domain}</span>}</div>
+      {data.links?.length > 0 && <div className="px-5 pt-2 flex flex-col gap-1.5">{data.links.map((l) => <LinkRow key={`${l.avatar}|${l.url}`} l={l} />)}</div>}
     </div>
   );
 }
