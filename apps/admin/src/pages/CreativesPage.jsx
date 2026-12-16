@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { api } from '../api/client';
 import CreativesMap from '../components/CreativesMap';
 import CreativeNote from '../components/CreativeNote';
+import CreativeRules from '../components/CreativeRules';
 
 const STATUS = { draft: 'чернетка', scheduled: 'заплановано', published: 'у роботі', archived: 'в архіві' };
 const GEN = { pending: 'ще створюється', processing: 'створюється', done: 'готово', failed: 'помилка' };
@@ -87,6 +88,7 @@ export default function CreativesPage() {
   return (
     <div className="space-y-5">
       {switcher}
+      <CreativeRules notes={notes} onSaved={(k, t) => setNotes((n) => ({ ...n, [k]: t }))} />
       <Order bundles={bundles} wishes={wishes} onDone={() => setTimeout(load, 1500)} />
       <div className="flex items-baseline gap-3"><h1 className="text-lg font-medium">Креативи з контент-платформи</h1><span className="text-sm text-slate-400">{list.length}</span></div>
       {list.length === 0 ? <div className="card p-8 text-center text-slate-400 text-sm">Рекламних креативів ще нема. Замовте перші формою вище.</div> : (

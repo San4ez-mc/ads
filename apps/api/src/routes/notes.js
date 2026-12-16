@@ -16,7 +16,8 @@ router.put('/notes', asyncHandler(async (req, res) => {
   const key = String(req.body?.key || '');
   if (!KEY.test(key)) throw new ValidationError('Невідомий креатив');
   const text = String(req.body?.text || '').trim();
-  if (text.length > 2000) throw new ValidationError('Коментар — не довше 2000 знаків');
+  const max = key.startsWith('rules:') ? 4000 : 2000;
+  if (text.length > max) throw new ValidationError(`Текст — не довше ${max} знаків`);
   if (!text) await db.creativeNote.deleteMany({ where: { projectId: req.project.id, key } });
   else await db.creativeNote.upsert({ where: { projectId_key: { projectId: req.project.id, key } }, update: { text }, create: { projectId: req.project.id, key, text } });
   res.json({ ok: true, data: { key, text } });

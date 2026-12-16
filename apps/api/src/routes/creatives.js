@@ -100,6 +100,13 @@ router.post('/creatives/order', asyncHandler(async (req, res) => {
     extra && `Від власника: ${extra}`,
     'Це креативи для реклами: не став їх у чергу публікації в соцмережах. Вони мають пройти перевірку правил реклами. Я затверджу їх на платформі реклами.',
   ].filter(Boolean);
+  // Правила проєкту й продукту, які власник записав на сторінці «Креативи»: додаємо до замовлення.
+  const prodRow = bundle?.product ? await db.product.findFirst({ where: { projectId: req.project.id, name: bundle.product }, select: { code: true } }) : null;
+  const ruleKeys = ['rules:project', prodRow ? `rules:${prodRow.code}` : null].filter(Boolean);
+  const ruleRows = await db.creativeNote.findMany({ where: { projectId: req.project.id, key: { in: ruleKeys } } });
+  const ruleText = (k) => ruleRows.find((r) => r.key === k)?.text;
+  if (ruleText('rules:project')) lines.splice(lines.length - 1, 0, `Правила проєкту:\n${ruleText('rules:project')}`);
+  if (prodRow && ruleText(`rules:${prodRow.code}`)) lines.splice(lines.length - 1, 0, `Правила продукту:\n${ruleText(`rules:${prodRow.code}`)}`);
   const text = lines.join('\n');
   const { url, key, pid } = await link(req.project);
   const r = await c2.order(url, key, pid, text, !!b.dryRun);
