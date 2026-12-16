@@ -15,7 +15,7 @@ description: Правила роботи з рекламним кабінето�
 
 ## 0. Незмінні правила
 
-1. **Креативи живуть лише в контент-платформі** (content.fineko.space, база `fineko_content2`, мережа `meta_ads`).
+1. **Креативи живуть лише в контент-платформі** (content2.fineko.space, база `fineko_content2`, мережа `meta_ads`).
    - Робимо їх там, через наявні воронки: `ads-creative-photo` / `ads-render-photo` (фото власника + текст),
      `ads-creative-image` / `ads-render-image`, `ads-creative-video`. Тексти оголошення — у
      `post_items.funnel_params->'ad'` (overlayTitle, overlaySub, primary, headline, description, photoUrl).
