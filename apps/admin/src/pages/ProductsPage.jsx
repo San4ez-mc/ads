@@ -172,7 +172,7 @@ function ProductView({ p, onChange, onBack }) {
   const setRival = (i, k, v) => setF({ ...f, competitors: f.competitors.map((c, j) => (j === i ? { ...c, [k]: v } : c)) });
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4 max-w-[1280px] mx-auto">
       <div className="card overflow-hidden">
         <Cover p={f} className="h-28" big />
         <div className="p-4 flex flex-wrap items-start gap-3">
@@ -195,6 +195,8 @@ function ProductView({ p, onChange, onBack }) {
         ))}
       </div>
 
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px] items-start">
+      <div className="space-y-4 min-w-0">
       {tab === 'main' && (
         <div className="space-y-4">
           <Section title="Ціна" hint="Як її називаємо людині. Умови (підключення, підтримка) пишіть тут же.">
@@ -283,6 +285,33 @@ function ProductView({ p, onChange, onBack }) {
           <Section title="Нотатки" hint="Рішення, невідоме, що перевірити."><textarea aria-label="Нотатки" className="inp min-h-[140px]" value={f.notes || ''} onChange={set('notes')} /></Section>
         </div>
       )}
+
+      </div>
+      <aside className="space-y-4 xl:sticky xl:top-14" aria-label="Зведення по продукту">
+        <div className="card p-4 space-y-3">
+          <h3 className="font-medium text-slate-100">Готовність до реклами</h3>
+          <ul className="space-y-1.5 text-sm">
+            {CHECKS.map(([k, n]) => (
+              <li key={k} className={`flex items-center gap-2 ${has(f, k) ? 'text-slate-300' : 'text-amber-300'}`}>
+                <span aria-hidden="true">{has(f, k) ? '✅' : '⬜'}</span><span>{n}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="card p-4 space-y-2 text-sm">
+          <h3 className="font-medium text-slate-100">Посилання</h3>
+          {f.landingUrl ? <a className="block text-brand-light hover:underline break-all" href={f.landingUrl} target="_blank" rel="noreferrer">🌐 Лендінг</a> : <p className="text-slate-500">Лендінгу ще нема</p>}
+          {f.presentationUrl ? <a className="block text-brand-light hover:underline break-all" href={f.presentationUrl} target="_blank" rel="noreferrer">📑 Презентація</a> : <p className="text-slate-500">Презентації ще нема</p>}
+        </div>
+        <div className="card p-4 space-y-1.5 text-sm text-slate-300">
+          <h3 className="font-medium text-slate-100 mb-1">Склад картки</h3>
+          <p>✓ Переваг: {f.advantages.length}</p>
+          <p>🎁 Лід-магнітів: {p.leadMagnets.length}</p>
+          <p>⚔️ Конкурентів: {f.competitors.length}</p>
+          <p>👥 Аватарів: {p.avatarCount ?? 0}</p>
+        </div>
+      </aside>
+      </div>
 
       <div className="sticky bottom-3 z-10">
         <div className="card p-3 flex flex-wrap items-center gap-3 shadow-xl shadow-black/40 bg-slate-900/95 backdrop-blur">
