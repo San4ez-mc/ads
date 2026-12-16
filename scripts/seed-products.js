@@ -22,6 +22,7 @@ const MAP = {
   'Квіз: що автоматизувати першим': { magnetOf: 'consult' },
 };
 const MAGNET_KIND = { 'Карта автоматизації': 'pdf', 'Квіз: що автоматизувати першим': 'quiz' };
+const ENRICH = require('./data/product-enrich.js');
 const adv = (t) => (t ? String(t).split(/;|\n/).map((x) => x.trim()).filter(Boolean).slice(0, 20) : []);
 
 function fromSnapshot(project) {
@@ -84,6 +85,17 @@ const NOTES = {
         if (Object.keys(patch).length) { if (!dry) await db.product.update({ where: { id: cur.id }, data: patch }); filledN += 1; } else same += 1;
       }
       if (!cur) continue;
+      // Доповнення відомим (лише порожні поля; переваги й нотатка додаються, якщо їх ще нема).
+      const e = ENRICH[p.code];
+      if (e) {
+        const patch = {};
+        for (const k of ['audience', 'pains', 'transformation', 'utp']) if (e[k] && !cur[k]) patch[k] = e[k];
+        const have = Array.isArray(cur.advantages) ? cur.advantages : [];
+        const add = (e.advantagesAdd || []).filter((x) => !have.includes(x));
+        if (add.length) patch.advantages = [...have, ...add].slice(0, 20);
+        if (e.notesAdd && !String(cur.notes || '').includes(e.notesAdd)) patch.notes = [cur.notes, e.notesAdd].filter(Boolean).join('\n');
+        if (Object.keys(patch).length) { if (!dry) await db.product.update({ where: { id: cur.id }, data: patch }); filledN += 1; }
+      }
       for (const [i, m] of leadMagnets.entries()) {
         if (await db.leadMagnet.findFirst({ where: { productId: cur.id, name: m.name } })) continue;
         if (!dry) await db.leadMagnet.create({ data: { ...m, productId: cur.id, projectId, sortOrder: i } });

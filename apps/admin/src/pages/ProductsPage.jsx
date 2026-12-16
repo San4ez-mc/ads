@@ -111,7 +111,7 @@ function Product({ p, onChange }) {
 
 export default function ProductsPage() {
   const [data, setData] = useState(null); const [error, setError] = useState('');
-  const [n, setN] = useState({ name: '', code: '' }); const [msg, setMsg] = useState('');
+  const [n, setN] = useState({ name: '', code: '' }); const [msg, setMsg] = useState(''); const [pushMsg, setPushMsg] = useState('');
   const load = () => api.products().then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   if (!data) return <div className="text-slate-500 text-sm">{error || 'Завантаження…'}</div>;
@@ -120,12 +120,17 @@ export default function ProductsPage() {
     e.preventDefault(); setMsg('');
     try { const p = await api.createProduct(n); setData({ ...data, products: [...data.products, p] }); setN({ name: '', code: '' }); } catch (x) { setMsg(x.message); }
   }
+  async function push() {
+    setPushMsg('Передаю…');
+    try { const r = await api.syncProducts(); setPushMsg(r.errors.length ? `Передано ${r.pushed}. Не вдалося: ${r.errors.join('; ')}` : `Передано в контент-платформу: ${r.pushed}`); } catch (x) { setPushMsg(x.message); }
+  }
   return (
     <div className="space-y-4 max-w-4xl">
       <div>
         <h1 className="text-lg font-medium">Продукти</h1>
         <p className="text-sm text-slate-400 mt-1">Тут живе все, що потрібно, щоб писати про продукт: УТП, переваги, лендінг, лід-магніти. З цього беруть реклама, лендінги й контент-платформа. Ціни й комісії партнерам лишаються в партнерському кабінеті.</p>
       </div>
+      <div className="flex flex-wrap items-center gap-3"><button type="button" className="btn-ghost" onClick={push}>Передати в контент-платформу</button>{pushMsg && <span className="text-sm text-slate-300">{pushMsg}</span>}<span className="text-xs text-slate-500">Зміни зберігаються й передаються самі; кнопка для повторної передачі.</span></div>
       {data.products.length === 0 && <div className="card p-4 text-sm text-slate-400">Продуктів ще нема. Додайте перший нижче.</div>}
       {data.products.map((p) => <Product key={p.id} p={p} onChange={replace} />)}
       <form className="card p-4 flex flex-wrap items-end gap-3" onSubmit={add}>

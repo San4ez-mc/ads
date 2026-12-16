@@ -5,6 +5,7 @@ const { db } = require('@ads/db');
 const { NotFoundError, ValidationError } = require('@ads/errors');
 const asyncHandler = require('../middleware/asyncHandler');
 const { logAction } = require('../services/journal');
+const { pushProducts, pushSoon } = require('../services/productSync');
 
 const router = express.Router();
 
@@ -69,11 +70,17 @@ router.get('/products', asyncHandler(async (req, res) => {
   res.json({ ok: true, data: { products: products.map((p) => publicProduct(p, count(p))), magnetKinds: MAGNET_KINDS } });
 }));
 
+// Передати всі продукти проєкту в контент-платформу (перше наповнення й ручна повторна передача).
+router.post('/products/sync', asyncHandler(async (req, res) => {
+  res.json({ ok: true, data: await pushProducts(req.project.id, req.actor) });
+}));
+
 router.post('/products', asyncHandler(async (req, res) => {
   const d = productData(req.body || {}, true);
   if (await db.product.findFirst({ where: { projectId: req.project.id, code: d.code } })) throw new ValidationError('Продукт із таким кодом уже є');
   const p = await db.product.create({ data: { ...d, projectId: req.project.id }, include: { leadMagnets: true } });
   await logAction(req.project.id, req.actor, 'product_created', { target: p.name });
+  pushSoon(req.project.id, req.actor, p.id);
   res.json({ ok: true, data: publicProduct(p, 0) });
 }));
 
@@ -89,6 +96,7 @@ router.patch('/products/:id', asyncHandler(async (req, res) => {
   if (d.code && d.code !== cur.code && await db.product.findFirst({ where: { projectId: req.project.id, code: d.code } })) throw new ValidationError('Продукт із таким кодом уже є');
   const p = await db.product.update({ where: { id: cur.id }, data: d, include: { leadMagnets: { orderBy: { sortOrder: 'asc' } } } });
   await logAction(req.project.id, req.actor, 'product_updated', { target: p.name, fields: Object.keys(d) });
+  pushSoon(req.project.id, req.actor, p.id);
   res.json({ ok: true, data: publicProduct(p, null) });
 }));
 
@@ -96,6 +104,7 @@ router.post('/products/:id/lead-magnets', asyncHandler(async (req, res) => {
   const p = await ownProduct(req);
   const m = await db.leadMagnet.create({ data: { ...magnetData(req.body || {}, true), productId: p.id, projectId: req.project.id, sortOrder: p.leadMagnets.length } });
   await logAction(req.project.id, req.actor, 'lead_magnet_created', { target: `${p.name}: ${m.name}` });
+  pushSoon(req.project.id, req.actor, p.id);
   res.json({ ok: true, data: publicMagnet(m) });
 }));
 
@@ -104,6 +113,7 @@ router.patch('/lead-magnets/:id', asyncHandler(async (req, res) => {
   if (!cur) throw new NotFoundError('LeadMagnet', req.params.id);
   const m = await db.leadMagnet.update({ where: { id: cur.id }, data: magnetData(req.body || {}, false) });
   await logAction(req.project.id, req.actor, 'lead_magnet_updated', { target: m.name });
+  pushSoon(req.project.id, req.actor, m.productId);
   res.json({ ok: true, data: publicMagnet(m) });
 }));
 

@@ -16,6 +16,7 @@ module.exports = {
   check: (u, k, pid) => call(u, k, pid, 'ping'),
   personas: async (u, k, pid) => (await call(u, k, pid, 'personas')).personas || [],
   upsertPersona: (u, k, pid, p) => call(u, k, pid, 'upsert_persona', p),
+  upsertProduct: (u, k, pid, p) => call(u, k, pid, 'upsert_product', p),
   projects: async (u, k) => (await call(u, k, undefined, 'projects')).projects || [],
   createProject: (u, k, name, likeProjectId) => call(u, k, undefined, 'create_project', { name, likeProjectId }),
   contentSummary: (u, k, pid) => call(u, k, pid, 'content_summary', {}, 10000),

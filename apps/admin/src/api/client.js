@@ -97,6 +97,7 @@ export const api = {
   deleteLaunch: (id) => del(`/launches/${id}`),
   sites: () => get('/sites'),
   products: () => get('/products'),
+  syncProducts: (b) => post('/products/sync', b || {}),
   createProduct: (d) => post('/products', d),
   patchProduct: (id, d) => patch(`/products/${id}`, d),
   createMagnet: (pid, d) => post(`/products/${pid}/lead-magnets`, d),
