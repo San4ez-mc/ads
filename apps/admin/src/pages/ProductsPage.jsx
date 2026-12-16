@@ -1,6 +1,7 @@
 // «Продукти»: картка кожного продукту (УТП, переваги, для кого, лід-магніти, конкуренти). З неї беруть реклама, лендінги й контент-платформа.
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
+import AvatarsPanel from '../components/AvatarsPanel';
 
 const STATUS = { active: 'працює', draft: 'чернетка', paused: 'на паузі' };
 const STATUS_CLS = { active: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30', draft: 'bg-amber-500/15 text-amber-300 ring-amber-500/30', paused: 'bg-slate-500/20 text-slate-300 ring-slate-500/30' };
@@ -140,7 +141,7 @@ function Magnet({ m, onSaved, onDeleted }) {
 
 /* ───────────────────────── Картка продукту ───────────────────────── */
 
-const TABS = [['main', 'Головне'], ['who', 'Для кого'], ['magnets', 'Лід-магніти'], ['rivals', 'Конкуренти'], ['more', 'Посилання й налаштування']];
+const TABS = [['main', 'Головне'], ['who', 'Для кого'], ['avatars', 'Аватари'], ['magnets', 'Лід-магніти'], ['rivals', 'Конкуренти'], ['more', 'Посилання й налаштування']];
 
 function ProductView({ p, onChange, onBack }) {
   const [tab, setTab] = useState('main');
@@ -190,7 +191,7 @@ function ProductView({ p, onChange, onBack }) {
         {TABS.map(([k, n]) => (
           <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)}
             className={`px-3.5 py-2 text-sm rounded-t-lg -mb-px border-b-2 ${tab === k ? 'border-brand text-brand-light font-medium' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
-            {n}{k === 'magnets' ? ` (${p.leadMagnets.length})` : k === 'rivals' ? ` (${f.competitors.length})` : ''}
+            {n}{k === 'avatars' ? ` (${p.avatarCount ?? 0})` : k === 'magnets' ? ` (${p.leadMagnets.length})` : k === 'rivals' ? ` (${f.competitors.length})` : ''}
           </button>
         ))}
       </div>
@@ -231,6 +232,8 @@ function ProductView({ p, onChange, onBack }) {
           <p className="text-xs text-slate-500">Конкретні люди й їхні тексти (аватари) ведуться окремо від картки продукту. Тут загальна картина продукту.</p>
         </div>
       )}
+
+      {tab === 'avatars' && <AvatarsPanel productName={p.name} />}
 
       {tab === 'magnets' && (
         <Section title="Лід-магніти" hint="Що людина отримує безкоштовно чи дешево, щоб почати спілкування. Розгорніть, щоб відредагувати.">
