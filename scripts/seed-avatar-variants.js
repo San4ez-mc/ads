@@ -3,6 +3,7 @@
 //   node scripts/seed-avatar-variants.js          — записати
 //   node scripts/seed-avatar-variants.js --dry    — лише показати, що буде
 //   --only=KIRO                                   — лише набори цього проєкту (за назвою)
+//   --product=<продукт>                            — лише набір цього продукту (за назвою)
 //   --into=<назва проєкту>                        — усіх у один проєкт (для перевірки на локальному демо)
 const path = require('node:path');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
@@ -15,7 +16,8 @@ const TEXT = ['gender', 'occupation', 'bio', 'habits', 'emotions', 'pains', 'goa
   const dry = process.argv.includes('--dry');
   const into = (process.argv.find((a) => a.startsWith('--into=')) || '').slice(7);
   const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
-  const sets = ['part1', 'part2', 'part3', 'kiro'].flatMap((p) => require(`./avatar-variants/${p}.js`)).filter((x) => !only || x.project === only);
+  const prod = (process.argv.find((a) => a.startsWith('--product=')) || '').slice(10);
+  const sets = ['razbir', 'part1', 'part2', 'part3', 'kiro'].flatMap((p) => require(`./avatar-variants/${p}.js`)).filter((x) => !only || x.project === only).filter((x) => !prod || x.product === prod);
   const projects = new Map((await db.project.findMany({ select: { id: true, name: true } })).map((p) => [p.name, p.id]));
   let created = 0; let updated = 0; let same = 0;
   for (const set of sets) {
