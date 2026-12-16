@@ -205,8 +205,13 @@ function frameElement(nodes, e, x, y, pre) {
 export function buildPlanMap(data, advice = null, handlers = {}) {
   const nodes = []; const edges = [];
   // Скільки витрачено на кожного аватара в усіх його зв'язках, що є на карті.
+  // Чий це креатив: людина, для якої написано біль у контент-платформі; якщо невідомо, то аватар зв'язки.
+  const nameKey = (n) => String(n || '').trim().toLowerCase();
+  const avatarName = (lane, a) => a.creative?.persona || lane.bundle.audience?.name || '';
+  const known = new Map((data.avatars || []).map((x) => [nameKey(x.name), x]));
+  for (const l of data.lanes) if (l.bundle.audience) known.set(nameKey(l.bundle.audience.name), l.bundle.audience);
   const spendByAvatar = new Map();
-  for (const l of data.lanes) { const id = l.bundle.audience?.id; if (id) spendByAvatar.set(id, (spendByAvatar.get(id) || 0) + (l.metrics.spend || 0)); }
+  for (const l of data.lanes) for (const a of l.ads) { const k = nameKey(avatarName(l, a)); if (k) spendByAvatar.set(k, (spendByAvatar.get(k) || 0) + (a.spend || 0)); }
   let y = 0;
   for (const lane of data.lanes) {
     const pre = `${lane.bundle.id}:`;
@@ -215,16 +220,24 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     const bodyY = y + LANE_HEAD;
 
     // 1) Креативи: підібрані з контент-платформи (ще не запущені) і вже запущені оголошення зв'язки.
-    const left = [];
-    lane.ads.forEach((a) => left.push({ kind: 'ad', a }));
-    if (!left.length) left.push({ kind: 'add' });
-    const cols = left.length > 2 ? 2 : 1;
-    const rowsN = Math.ceil(left.length / cols);
+    const left = []; const groupsMap = new Map();
+    for (const a of lane.ads) { const k = avatarName(lane, a); if (!groupsMap.has(k)) groupsMap.set(k, []); groupsMap.get(k).push(a); }
+    const cols = lane.ads.length > 2 ? 2 : 1;
+    let rowCursor = 0; const groupRows = [];
+    for (const [name, list] of [...groupsMap.entries()].sort((x, y) => y[1].length - x[1].length)) {
+      const startRow = rowCursor;
+      list.forEach((a, i) => left.push({ kind: 'ad', a, row: startRow + Math.floor(i / cols), col: i % cols }));
+      rowCursor += Math.ceil(list.length / cols);
+      groupRows.push({ name, from: startRow, to: rowCursor - 1 });
+    }
+    if (!left.length) { left.push({ kind: 'add', row: 0, col: 0 }); groupRows.push({ name: lane.bundle.audience?.name || '', from: 0, to: 0 }); rowCursor = 1; }
+    const rowsN = rowCursor;
+    const idOf = (it) => (it.kind === 'ad' ? `${pre}ad:${it.a.externalId}` : `${pre}add`);
     const adHints = lane.ads.some((a) => advice?.ads[a.externalId]);
     const cellH = (lane.ads.length ? AD_H + GAP : PLAN_CARD_H + GAP) + (adHints ? HINT_H + GAP : 0);
     const leftNodes = [];
-    left.forEach((it, i) => {
-      const cx = (i % cols) * (PLAN_CARD_W + GAP); const cy = bodyY + Math.floor(i / cols) * cellH;
+    left.forEach((it) => {
+      const cx = it.col * (PLAN_CARD_W + GAP); const cy = bodyY + it.row * cellH;
       if (it.kind === 'ad') { const id = `${pre}ad:${it.a.externalId}`; nodes.push({ id, type: 'ad', position: { x: cx, y: cy }, draggable: false, data: { ad: it.a, target: data.target, picked: false, dim: false, onEdit: handlers.onEdit, onReplace: handlers.onReplace, onToggle: handlers.onToggle }, style: { width: AD_W, height: AD_H } }); leftNodes.push(id);
         if (advice?.ads[it.a.externalId]) nodes.push(hintNode(`${pre}hint:${it.a.externalId}`, advice.ads[it.a.externalId], cx, cy + AD_H + 12, AD_W, (action) => handlers.onEdit?.(it.a, action))); }
       else if (it.kind === 'planned') { const id = `${pre}pc:${it.c.id}`; nodes.push({ id, type: 'planned', position: { x: cx, y: cy }, draggable: false, selectable: false, data: { c: it.c }, style: { width: PLAN_CARD_W, height: PLAN_CARD_H } }); leftNodes.push(id); }
@@ -250,12 +263,17 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     }
     // Вертикальне вирівнювання шляху по центру доріжки.
     const laneBody = Math.max(leftH, maxH, 320);
-    // Людина зліва від креативів: лінії стікаються до її оголошень.
-    if (lane.bundle.audience) {
-      const pid = `${pre}person`; const a = lane.bundle.audience;
-      nodes.push({ id: pid, type: 'person', position: { x: -(PERSON_W + PERSON_GAP), y: bodyY + (laneBody - PERSON_H) / 2 }, draggable: false, selectable: false, data: { avatar: a, name: a.name, role: a.profile?.niche || a.occupation || '', spend: spendByAvatar.get(a.id) || 0, hasAds: data.lanes.some((l) => l.bundle.audience?.id === a.id && l.metrics.hasAds) }, style: { width: PERSON_W, height: PERSON_H } });
+    // Люди зліва від креативів: у кожної лінії до її оголошень (одна зв'язка може збирати кілька людей).
+    let lastBottom = -Infinity;
+    for (const g of groupRows) {
+      const ids = left.filter((it) => it.row >= g.from && it.row <= g.to).map(idOf);
+      const mid = bodyY + ((g.from + g.to + 1) * cellH - GAP) / 2;
+      const py = Math.max(mid - PERSON_H / 2, lastBottom + 12); lastBottom = py + PERSON_H;
+      const key = nameKey(g.name); const a = known.get(key) || { name: g.name };
+      const pid = `${pre}person:${key || 'none'}`;
+      nodes.push({ id: pid, type: 'person', position: { x: -(PERSON_W + PERSON_GAP), y: py }, draggable: false, selectable: false, data: { avatar: known.has(key) ? a : null, name: a.name, role: a.profile?.niche || a.occupation || '', spend: spendByAvatar.get(key) || 0, hasAds: lane.ads.some((x) => nameKey(avatarName(lane, x)) === key) }, style: { width: PERSON_W, height: PERSON_H } });
       const color = personColor(a.name);
-      for (const id of leftNodes) edges.push({ id: `${pre}who:${id}`, source: pid, target: id, style: { stroke: color, strokeWidth: 2 } });
+      for (const id of ids) edges.push({ id: `${pre}who:${pid}>${id}`, source: pid, target: id, style: { stroke: color, strokeWidth: 2 } });
     }
     for (const pn of pathNodes) {
       const n = nodes.find((q) => q.id === pn.id); n.position.y = bodyY + (laneBody - pn.h) / 2;

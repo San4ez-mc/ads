@@ -17,6 +17,7 @@ const { eventRange } = require('../lib/days');
 const { library } = require('../services/library');
 const { contentCreatives } = require('../services/launch');
 const { makeMatcher } = require('../lib/creativeMatch');
+const { withPain } = require('../lib/pains');
 
 const router = express.Router();
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
@@ -92,7 +93,7 @@ async function buildMapData(project, p, { all = false, bundleId = null } = {}) {
       ...a.creative,
       imageUrl: img || a.creative.imageUrl, videoUrl: c.mediaType === 'video' ? c.mediaUrl : null,
       title: a.creative.title || t?.headline || null, body: a.creative.body || t?.primary || null, cta: a.creative.cta || t?.cta || null,
-      content2: { id: c.id, number: c.number }, source: 'content2',
+      content2: { id: c.id, number: c.number }, persona: withPain(c).pain?.persona || null, source: 'content2',
     };
   };
 

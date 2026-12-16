@@ -17,7 +17,7 @@ const TEXT = ['gender', 'occupation', 'bio', 'habits', 'emotions', 'pains', 'goa
   const into = (process.argv.find((a) => a.startsWith('--into=')) || '').slice(7);
   const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
   const prod = (process.argv.find((a) => a.startsWith('--product=')) || '').slice(10);
-  const sets = ['razbir', 'part1', 'part2', 'part3', 'kiro'].flatMap((p) => require(`./avatar-variants/${p}.js`)).filter((x) => !only || x.project === only).filter((x) => !prod || x.product === prod);
+  const sets = ['razbir', 'instagram', 'part1', 'part2', 'part3', 'kiro'].flatMap((p) => require(`./avatar-variants/${p}.js`)).filter((x) => !only || x.project === only).filter((x) => !prod || x.product === prod);
   const projects = new Map((await db.project.findMany({ select: { id: true, name: true } })).map((p) => [p.name, p.id]));
   let created = 0; let updated = 0; let same = 0;
   for (const set of sets) {

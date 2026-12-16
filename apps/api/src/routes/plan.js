@@ -22,6 +22,7 @@ async function buildPlan(project, query) {
   const data = await buildMapData(project, p, { all: true });
   const where = { projectId: project.id, ...(query.bundle ? { id: String(query.bundle) } : {}) };
   const bundles = await db.bundle.findMany({ where, include: { audience: true }, orderBy: { createdAt: 'asc' } });
+  const audiences = await db.audience.findMany({ where: { projectId: project.id }, orderBy: { createdAt: 'asc' } });
   const meta = await db.connection.count({ where: { projectId: project.id, channel: 'meta', secretRead: { not: null } } });
 
   // Креативи з контент-платформи: якщо вона не підключена, план усе одно працює (без картинок).
@@ -60,7 +61,7 @@ async function buildPlan(project, query) {
   // Спершу зв'язки, де реклама справді крутиться (більші витрати вище), потім чернетки: карта показує перші дві
   // зв'язки на екрані, і власник бачив прочерки чернеток замість живих цифр (08.12.2026).
   lanes.sort((a, b) => (b.metrics.hasAds - a.metrics.hasAds) || (b.metrics.spend - a.metrics.spend));
-  return { from: p.from, to: p.to, target, metaConnected: meta > 0, contentConnected, contentError, lanes, map: data };
+  return { from: p.from, to: p.to, target, metaConnected: meta > 0, contentConnected, contentError, lanes, avatars: audiences.map(publicAvatar), map: data };
 }
 
 router.get('/map/plan', asyncHandler(async (req, res) => {
