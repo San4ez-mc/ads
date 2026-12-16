@@ -83,6 +83,7 @@ function Detail({ a, onClose }) {
           {(sv || p.solvencyWhy) && <Block title="Чи заплатить"><p className="text-[15px] leading-relaxed text-slate-100"><b className="text-white">{sv ? sv[0].toUpperCase() + sv.slice(1) : ''}.</b> {p.solvencyWhy}</p></Block>}
           {p.quote && <blockquote className="border-l-4 border-violet-500/60 pl-4 py-1 text-[16px] italic leading-relaxed text-slate-200">{p.quote}</blockquote>}
           {a.pains && <Block title="Що його болить"><List text={a.pains} /></Block>}
+          {Array.isArray(p.situational) && p.situational.length > 0 && <Block title="Ситуативні приводи: що сталось сьогодні чи вчора" tone="bg-amber-500/10 ring-1 ring-amber-500/30"><List text={p.situational.join('\n')} /></Block>}
           <div className="grid md:grid-cols-2 gap-4">
             {(a.triggers || p.trigger) && <Block title="Що штовхає купити"><List text={a.triggers || p.trigger} /></Block>}
             {a.objections && <Block title="Чому може не купити"><List text={a.objections} /></Block>}
