@@ -253,7 +253,7 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     // Людина зліва від креативів: лінії стікаються до її оголошень.
     if (lane.bundle.audience) {
       const pid = `${pre}person`; const a = lane.bundle.audience;
-      nodes.push({ id: pid, type: 'person', position: { x: -(PERSON_W + PERSON_GAP), y: bodyY + (laneBody - PERSON_H) / 2 }, draggable: false, selectable: false, data: { name: a.name, role: a.profile?.niche || a.occupation || '', spend: spendByAvatar.get(a.id) || 0, hasAds: data.lanes.some((l) => l.bundle.audience?.id === a.id && l.metrics.hasAds) }, style: { width: PERSON_W, height: PERSON_H } });
+      nodes.push({ id: pid, type: 'person', position: { x: -(PERSON_W + PERSON_GAP), y: bodyY + (laneBody - PERSON_H) / 2 }, draggable: false, selectable: false, data: { avatar: a, name: a.name, role: a.profile?.niche || a.occupation || '', spend: spendByAvatar.get(a.id) || 0, hasAds: data.lanes.some((l) => l.bundle.audience?.id === a.id && l.metrics.hasAds) }, style: { width: PERSON_W, height: PERSON_H } });
       const color = personColor(a.name);
       for (const id of leftNodes) edges.push({ id: `${pre}who:${id}`, source: pid, target: id, style: { stroke: color, strokeWidth: 2 } });
     }

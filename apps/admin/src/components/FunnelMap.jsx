@@ -12,6 +12,7 @@ import { jumpTo } from '../lib/scroll';
 import { EditAdModal, HintNode, HintList } from './MapActions';
 import { CreativeShelf, ChangesBar, DRAG, useChanges } from './MapShelf';
 import CreativeNote from './CreativeNote';
+import AvatarInfo from './AvatarFull';
 import { useAuthStore } from '../stores/authStore';
 
 const EditBundleContext = createContext(() => {});
@@ -198,12 +199,15 @@ function EditBundle({ id, label }) {
 function PersonNode({ data }) {
   const color = personColor(data.name);
   return (
-    <div className="h-full w-full rounded-2xl border bg-slate-900/80 flex flex-col items-center justify-center gap-1 px-3 text-center" style={{ borderColor: color }}>
-      <svg viewBox="0 0 48 56" width="62" height="72" aria-hidden="true">
-        <circle cx="24" cy="12" r="9" fill={color} />
-        <path d="M6 54c0-13 8-23 18-23s18 10 18 23z" fill={color} opacity=".85" />
-      </svg>
-      <span className="text-lg font-semibold text-slate-100 leading-tight line-clamp-2">{data.name}</span>
+    <div className="relative h-full w-full rounded-2xl border bg-slate-900/80 flex flex-col items-center justify-center gap-1 px-3 pt-6 text-center" style={{ borderColor: color }}>
+      <AvatarInfo avatar={data.avatar} />
+      <div className="flex items-center gap-2">
+        <svg viewBox="0 0 48 56" width="40" height="46" aria-hidden="true" className="shrink-0">
+          <circle cx="24" cy="12" r="9" fill={color} />
+          <path d="M6 54c0-13 8-23 18-23s18 10 18 23z" fill={color} opacity=".85" />
+        </svg>
+        <span className="text-lg font-semibold text-slate-100 leading-tight text-left">{data.name}</span>
+      </div>
       {data.role && <span className="text-xs text-slate-400 leading-snug line-clamp-2">{data.role}</span>}
       <span className="text-sm text-slate-300 mt-1">{data.hasAds ? <>Витрачено на нього: <b className="text-slate-50">{fmt.money(data.spend)}</b></> : 'Реклами ще нема'}</span>
       <Handle type="source" position={Position.Right} style={hidden} />

@@ -8,7 +8,7 @@ export const FIELDS = [
 ];
 
 // Опис читається зліва направо: хто це → що в нього всередині → чи купить.
-const GROUPS = [
+export const GROUPS = [
   ['Хто це', ['occupation', 'bio', 'habits', 'language']],
   ['Що в голові', ['emotions', 'pains', 'goals']],
   ['Купить чи ні', ['objections', 'triggers']],
