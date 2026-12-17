@@ -228,7 +228,8 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
     // 1) Креативи: підібрані з контент-платформи (ще не запущені) і вже запущені оголошення зв'язки.
     const left = []; const groupsMap = new Map();
     for (const a of lane.ads) { const k = avatarName(lane, a); if (!groupsMap.has(k)) groupsMap.set(k, []); groupsMap.get(k).push(a); }
-    const cols = lane.ads.length > 2 ? 2 : 1;
+    const plannedList = Array.isArray(lane.creatives) ? lane.creatives : [];
+    const cols = lane.ads.length + plannedList.length > 2 ? 2 : 1;
     let rowCursor = 0; const groupRows = [];
     for (const [name, list] of [...groupsMap.entries()].sort((x, y) => y[1].length - x[1].length)) {
       const startRow = rowCursor;
@@ -236,12 +237,20 @@ export function buildPlanMap(data, advice = null, handlers = {}) {
       rowCursor += Math.ceil(list.length / cols);
       groupRows.push({ name, from: startRow, to: rowCursor - 1 });
     }
+    if (plannedList.length) {
+      const gname = lane.bundle.audience?.name || '';
+      const startRow = rowCursor;
+      plannedList.forEach((c, i) => left.push({ kind: 'planned', c, row: startRow + Math.floor(i / cols), col: i % cols, group: gname }));
+      rowCursor += Math.ceil(plannedList.length / cols);
+      const g = groupRows.find((x) => x.name === gname);
+      if (g) g.to = rowCursor - 1; else groupRows.push({ name: gname, from: startRow, to: rowCursor - 1 });
+    }
     if (!left.length) { left.push({ kind: 'add', row: 0, col: 0, group: lane.bundle.audience?.name || '' }); groupRows.push({ name: lane.bundle.audience?.name || '', from: 0, to: 0 }); rowCursor = 1; }
     const rowsN = rowCursor;
     const personNames = groupRows.map((g) => g.name).filter(Boolean);
     const pathColor = personNames.length === 1 ? personColor(personNames[0]) : '#8b5cf6';
     const pathName = personNames.length <= 2 ? personNames.join(' · ') : `${personNames.length} аватари`;
-    const idOf = (it) => (it.kind === 'ad' ? `${pre}ad:${it.a.externalId}` : `${pre}add`);
+    const idOf = (it) => (it.kind === 'ad' ? `${pre}ad:${it.a.externalId}` : it.kind === 'planned' ? `${pre}pc:${it.c.id}` : `${pre}add`);
     const adHints = lane.ads.some((a) => advice?.ads[a.externalId]);
     const cellH = (lane.ads.length ? AD_H + GAP : PLAN_CARD_H + GAP) + (adHints ? HINT_H + GAP : 0);
     const leftNodes = [];
