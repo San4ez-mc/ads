@@ -266,6 +266,7 @@ function PlannedNode({ data }) {
         <div className="flex items-center gap-2"><span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">№{c.number}</span><span className="text-[11px] text-slate-500">не запущено в рекламі</span></div>
         <div className="text-sm font-medium leading-snug mt-1 line-clamp-2">{c.hook || c.topic || 'Без заголовка'}</div>
       </div>
+      <Handle type="target" position={Position.Left} style={hidden} />
       <Handle type="source" position={Position.Right} style={hidden} />
     </div>
   );
