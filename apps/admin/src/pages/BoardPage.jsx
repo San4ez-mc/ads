@@ -522,6 +522,8 @@ export default function BoardPage() {
   const [params] = useSearchParams();
   const [focusId, setFocusId] = useState(() => params.get('bundle') || '');
   const [search, setSearch] = useState('');
+  const [showTree, setShowTree] = useState(() => localStorage.getItem('ads.tree') !== 'off');
+  const toggleTree = () => setShowTree((v) => { localStorage.setItem('ads.tree', v ? 'off' : 'on'); return !v; });
   const [bundleEdit, setBundleEdit] = useState(null); // { bundle, audiences, elements }
   const [avatarEdit, setAvatarEdit] = useState(null); // 'new' | аватар
   const [bundleId, setBundleId] = useState(() => params.get('bundle') || '');
@@ -575,9 +577,10 @@ export default function BoardPage() {
       {error && <div role="alert" className="text-sm text-red-300">{error}</div>}
       {data.contentError && <div className="text-sm text-amber-200">Контент-платформа не відповідає: {data.contentError}</div>}
 
-      <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundleId={bundleId} search={search} side={<BundleTree lanes={data.lanes} selected={bundleId} onSelect={pickOnMap} search={search} onSearch={setSearch} />} onJump={(id) => { setFocusId(id); setTimeout(() => jumpTo(`b-${id}`), 200); }}
+      <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundleId={bundleId} search={search} side={showTree ? <BundleTree lanes={data.lanes} selected={bundleId} onSelect={pickOnMap} search={search} onSearch={setSearch} onHide={toggleTree} /> : null} onJump={(id) => { setFocusId(id); setTimeout(() => jumpTo(`b-${id}`), 200); }}
         onEditBundle={(id) => { const l = data.lanes.find((x) => x.bundle.id === id); if (l) editBundle(l.bundle); }}
         controls={<>
+          <button type="button" className="btn-ghost !py-1 text-xs" aria-pressed={showTree} onClick={toggleTree}>{showTree ? '◀ Сховати список' : '▶ Список зв\'язок'}</button>
           <select aria-label="Період" className="inp !w-auto !py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <label className="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Архів</label>
           <Limits limits={data.limits} canEdit={can('settings')} reload={refresh} />

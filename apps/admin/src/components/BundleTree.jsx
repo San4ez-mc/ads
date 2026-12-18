@@ -27,7 +27,7 @@ export function SearchBox({ value, onChange, className }) {
   );
 }
 
-export default function BundleTree({ lanes, selected, onSelect, search, onSearch }) {
+export default function BundleTree({ lanes, selected, onSelect, search, onSearch, onHide }) {
   const [closed, setClosed] = useState(() => new Set());
   const tree = buildTree(lanes, search);
   const toggle = (k) => setClosed((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
@@ -36,7 +36,10 @@ export default function BundleTree({ lanes, selected, onSelect, search, onSearch
   return (
     <aside aria-label="Продукти, аватари, зв'язки" className="w-[300px] shrink-0 rounded-xl border border-slate-800 bg-slate-900/60 flex flex-col min-h-0">
       <div className="p-2 border-b border-slate-800 space-y-2">
-        <SearchBox value={search} onChange={onSearch} />
+        <div className="flex items-center gap-2">
+          <SearchBox value={search} onChange={onSearch} className="flex-1" />
+          {onHide && <button type="button" className="btn-ghost !py-1 !px-2 text-xs" title="Сховати список" aria-label="Сховати список" onClick={onHide}>◀</button>}
+        </div>
         <button type="button" aria-pressed={!selected} className={row(!selected)} onClick={() => onSelect('')}>
           <div className="text-sm font-medium">Усі воронки</div>
           <Stats className="text-[11px] text-slate-400" s={{ spend: lanes.reduce((n, l) => n + (l.metrics?.spend || 0), 0), sales: lanes.reduce((n, l) => n + (l.metrics?.sales || 0), 0), active: lanes.flatMap((l) => l.ads || []).filter((a) => a.effectiveStatus === 'ACTIVE').length }} />
