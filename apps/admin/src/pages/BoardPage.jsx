@@ -464,18 +464,19 @@ export default function BoardPage() {
   const [version, setVersion] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [showIdle, setShowIdle] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
   const latest = useRef(0);
 
   const load = useCallback(async () => {
     const n = ++latest.current;
-    try { const d = await api.board(range(days)); if (n === latest.current) { setData(d); setError(''); } } catch (e) { if (n === latest.current) setError(e.message); }
-  }, [days]);
+    try { const d = await api.board({ ...range(days), archived: showArchived ? '1' : undefined }); if (n === latest.current) { setData(d); setError(''); } } catch (e) { if (n === latest.current) setError(e.message); }
+  }, [days, showArchived]);
   useEffect(() => { setData(null); load(); }, [load]);
   // Після змін оновлюємо і карту вгорі, і таблиці під нею.
   const refresh = useCallback(() => { setVersion((v) => v + 1); return load(); }, [load]);
   const byProduct = bundleId.startsWith('product:');
-  const mapQuery = { ...range(days), bundle: bundleId && !byProduct ? bundleId : undefined, product: byProduct ? bundleId.slice(8) : undefined };
+  const mapQuery = { ...range(days), archived: showArchived ? '1' : undefined, bundle: bundleId && !byProduct ? bundleId : undefined, product: byProduct ? bundleId.slice(8) : undefined };
   const tools = useMapTools(mapQuery, refresh);
 
   // Поки аватар «думає», оновлюємо карту самі.
@@ -512,6 +513,7 @@ export default function BoardPage() {
         onEditBundle={(id) => { const l = data.lanes.find((x) => x.bundle.id === id); if (l) editBundle(l.bundle); }}
         controls={<>
           <select aria-label="Період" className="inp !w-auto !py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <label className="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Архів</label>
           <Limits limits={data.limits} canEdit={can('settings')} reload={refresh} />
         </>}
         actions={rights.edit && <button type="button" className="btn-ghost !py-1.5" onClick={() => editBundle(null)}>Нова зв'язка</button>} />

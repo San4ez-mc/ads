@@ -14,7 +14,7 @@ const c2 = require('../channels/content2');
 const { decrypt } = require('../lib/secrets');
 
 const router = express.Router();
-const STATUSES = ['draft', 'test', 'works', 'fails', 'scale'];
+const STATUSES = ['draft', 'test', 'works', 'fails', 'scale', 'archived'];
 const ELEMENT_TYPES = ['site', 'flows', 'calendar', 'instagram', 'manual'];
 const str = (v, max) => (v === undefined || v === null ? null : String(v).trim().slice(0, max) || null);
 const codeOf = (v) => { const c = String(v || '').trim().toUpperCase(); if (c && !/^[A-ZА-ЯІЇЄҐ0-9-]{1,12}$/.test(c)) throw new ValidationError('Код зв\'язки: до 12 літер, цифр або дефісів, без пробілів'); return c || null; };
@@ -103,7 +103,7 @@ function bundleData(b, { partial } = {}) {
 router.get('/bundles', asyncHandler(async (req, res) => {
   const p = period({ from: req.query.from || '2000-01-01', to: req.query.to });
   const [bundles, rows] = await Promise.all([
-    db.bundle.findMany({ where: { projectId: req.project.id }, include: { audience: { select: { id: true, name: true } } }, orderBy: { createdAt: 'asc' } }),
+    db.bundle.findMany({ where: { projectId: req.project.id, ...(req.query.archived === '1' ? {} : { status: { not: 'archived' } }) }, include: { audience: { select: { id: true, name: true } } }, orderBy: { createdAt: 'asc' } }),
     adRows(req.project, p, {}),
   ]);
   const target = req.project.targetSaleCost === null ? null : Number(req.project.targetSaleCost);

@@ -48,6 +48,7 @@ export default function BundleEditor({ bundle, audiences, elements, onClose, onS
     const body = { name: f.name, code: f.code, hypothesis: f.hypothesis, audienceId: f.audienceId || null, product: f.product, promise: f.promise, angle: f.angle, path: f.path, creativeIds: f.creativeIds || [], testBudgetUsd: f.testBudgetUsd === '' ? null : Number(f.testBudgetUsd), stopRule: { text: f.stopRule }, targets: (f.targets || []).filter((t) => t.metric && Number(String(t.value).replace(',', '.')) > 0), verdict: f.verdict, status: f.status };
     try { if (bundle) await api.patchBundle(bundle.id, body); else await api.createBundle(body); onSaved(); } catch (err) { setError(err.message); setBusy(false); }
   }
+  async function setArchived(on) { setBusy(true); try { await api.patchBundle(bundle.id, { status: on ? 'archived' : 'draft' }); onSaved(); } catch (err) { setError(err.message); setBusy(false); } }
   async function remove() { setBusy(true); try { await api.deleteBundle(bundle.id); onSaved(); } catch (err) { setError(err.message); setBusy(false); } }
 
   return (
@@ -134,6 +135,7 @@ export default function BundleEditor({ bundle, audiences, elements, onClose, onS
       {error && <div className="text-sm text-red-300">{error}</div>}
       <div className="flex flex-wrap gap-2 items-center">
         <button className="btn-primary" disabled={busy}>{busy ? 'Зберігаю…' : 'Зберегти'}</button>
+        {bundle && <button type="button" className="btn-ghost" disabled={busy} onClick={() => setArchived(bundle.status !== 'archived')}>{bundle.status === 'archived' ? 'Повернути з архіву' : 'В архів'}</button>}
         {bundle && (confirmDel ? <><span className="text-xs text-amber-200 ml-auto">Видалити зв'язку назавжди? Оголошення в кабінеті не зміняться.</span><button type="button" className="btn-danger" onClick={remove} disabled={busy}>Так, видалити</button><button type="button" className="btn-ghost" onClick={() => setConfirmDel(false)}>Ні</button></> : <button type="button" className="btn-ghost ml-auto" onClick={() => setConfirmDel(true)}>Видалити</button>)}
       </div>
     </form>
