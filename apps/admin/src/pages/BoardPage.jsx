@@ -460,7 +460,7 @@ export default function BoardPage() {
   const [bundleEdit, setBundleEdit] = useState(null); // { bundle, audiences, elements }
   const [avatarEdit, setAvatarEdit] = useState(null); // 'new' | аватар
   const [bundleId, setBundleId] = useState(() => params.get('bundle') || '');
-  const pickOnMap = (id) => { setBundleId(id); if (id) setPicked(id); };
+  const pickOnMap = (id) => { setBundleId(id); if (id && !id.startsWith('product:')) setPicked(id); };
   const [version, setVersion] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [showIdle, setShowIdle] = useState(false);
@@ -474,7 +474,8 @@ export default function BoardPage() {
   useEffect(() => { setData(null); load(); }, [load]);
   // Після змін оновлюємо і карту вгорі, і таблиці під нею.
   const refresh = useCallback(() => { setVersion((v) => v + 1); return load(); }, [load]);
-  const mapQuery = { ...range(days), bundle: bundleId || undefined };
+  const byProduct = bundleId.startsWith('product:');
+  const mapQuery = { ...range(days), bundle: bundleId && !byProduct ? bundleId : undefined, product: byProduct ? bundleId.slice(8) : undefined };
   const tools = useMapTools(mapQuery, refresh);
 
   // Поки аватар «думає», оновлюємо карту самі.

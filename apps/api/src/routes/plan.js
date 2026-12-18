@@ -20,7 +20,7 @@ const router = express.Router();
 async function buildPlan(project, query) {
   const p = period(query);
   const data = await buildMapData(project, p, { all: true });
-  const where = { projectId: project.id, ...(query.bundle ? { id: String(query.bundle) } : {}) };
+  const where = { projectId: project.id, ...(query.bundle ? { id: String(query.bundle) } : {}), ...(query.product ? { product: String(query.product) } : {}) };
   const bundles = await db.bundle.findMany({ where, include: { audience: true }, orderBy: { createdAt: 'asc' } });
   const audiences = await db.audience.findMany({ where: { projectId: project.id }, orderBy: { createdAt: 'asc' } });
   const meta = await db.connection.count({ where: { projectId: project.id, channel: 'meta', secretRead: { not: null } } });

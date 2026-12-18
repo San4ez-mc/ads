@@ -394,6 +394,7 @@ export default function FunnelMap({ query, who, version, tools, bundles, bundleI
             <option value="">Усі воронки</option>
             {groupByProduct(bundles, (b) => b.product).map(([product, list]) => (
               <optgroup key={product} label={product}>
+                <option value={`product:${product}`}>▶ Усі зв'язки продукту ({list.length})</option>
                 {list.map((b) => <option key={b.id} value={b.id}>{b.code ? `[${b.code}] ` : ''}{b.name}</option>)}
               </optgroup>
             ))}
