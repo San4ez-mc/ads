@@ -8,7 +8,7 @@ const { adRows, period } = require('./ads');
 const { verdict, LABEL } = require('../lib/verdict');
 const { round2 } = require('../lib/money');
 const { saleSteps } = require('../lib/sales');
-const { inBundle } = require('./bundles');
+const { adInBundle } = require('./bundles');
 const meta = require('../channels/meta');
 const { decrypt, scrub } = require('../lib/secrets');
 const { analyze } = require('../lib/analyze');
@@ -43,7 +43,7 @@ async function buildMapData(project, p, { all = false, bundleId = null } = {}) {
   const sale = await saleSteps(project.id);
   // Сума за замовчуванням для продажів без суми (етап бота «Оплатив»).
   for (const c of counts) if (sale.has(c.type, c.ref, c.step)) c.amount = sale.amountOf(c.type, c.ref, c.step, c.people, c.amount);
-  const rows = bundle ? allRows.filter((a) => inBundle(a.campaign.name, bundle.code)) : allRows;
+  const rows = bundle ? allRows.filter((a) => adInBundle(a, bundle)) : allRows;
   const pathKeys = bundle && Array.isArray(bundle.path) ? bundle.path.map((x) => x.key).filter(Boolean) : [];
   const elements = pathKeys.length ? allElements.filter((e) => pathKeys.includes(`${e.type}:${e.ref}`)) : allElements;
   const byStep = new Map();

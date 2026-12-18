@@ -109,7 +109,7 @@ router.get('/bundles', asyncHandler(async (req, res) => {
   const target = req.project.targetSaleCost === null ? null : Number(req.project.targetSaleCost);
   const rate = Number(req.project.usdRate) || 42;
   const out = bundles.map((b) => {
-    const ads = rows.filter((a) => inBundle(a.campaign.name, b.code));
+    const ads = rows.filter((a) => adInBundle(a, b));
     const spend = ads.reduce((s, a) => s + a.spend, 0); const sales = ads.reduce((s, a) => s + a.sales, 0); const revenue = ads.reduce((s, a) => s + a.revenue, 0); const upsell = ads.reduce((s, a) => s + (a.upsellRevenue || 0), 0); const upsellCount = ads.reduce((s, a) => s + (a.upsellCount || 0), 0); const clicks = ads.reduce((s, a) => s + a.linkClicks, 0);
     const budget = b.testBudgetUsd === null ? null : Number(b.testBudgetUsd);
     const v = verdict({ spend, sales, target, rules: rulesOf(req.project) });
@@ -167,4 +167,7 @@ router.delete('/bundles/:id', asyncHandler(async (req, res) => {
 }));
 
 module.exports = router;
+// Оголошення належить зв'язці, якщо прив'язане вручну (bundle_ads) або назва кампанії містить код зв'язки.
+const adInBundle = (ad, bundle) => (Array.isArray(ad.bundleIds) && ad.bundleIds.includes(bundle.id)) || inBundle(ad.campaign?.name, bundle.code);
 module.exports.inBundle = inBundle;
+module.exports.adInBundle = adInBundle;
