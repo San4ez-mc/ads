@@ -8,7 +8,7 @@ import clsx from 'clsx';
 import { api, fmt } from '../api/client';
 import { buildPlanMap, COLOR, personColor } from '../lib/mapLayout';
 import PersonFigure from './PersonFigure';
-import { groupByProduct } from '../lib/products';
+import { matchLane } from '../lib/products';
 import { jumpTo } from '../lib/scroll';
 import { EditAdModal, HintNode, HintList } from './MapActions';
 import { CreativeShelf, ChangesBar, DRAG, useChanges } from './MapShelf';
@@ -371,7 +371,7 @@ function Spinner({ text, big = false }) {
   );
 }
 
-export default function FunnelMap({ query, who, version, tools, bundles, bundleId, onBundle, onEditBundle, onJump, controls, actions }) {
+export default function FunnelMap({ query, who, version, tools, bundleId, search = '', side, onEditBundle, onJump, controls, actions }) {
   const box = useRef(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -379,7 +379,7 @@ export default function FunnelMap({ query, who, version, tools, bundles, bundleI
   const key = JSON.stringify(query);
   useEffect(() => { setError(''); setLoading(true); api.plan(JSON.parse(key)).then(setData).catch((e) => setError(e.message)).finally(() => setLoading(false)); }, [key, version]);
   // Вибраний під картою аватар звужує й карту до його зв'язок.
-  const shown = useMemo(() => (data && who ? { ...data, lanes: data.lanes.filter((l) => l.bundle.audience?.id === who) } : data), [data, who]);
+  const shown = useMemo(() => (data && (who || search.trim()) ? { ...data, lanes: data.lanes.filter((l) => (!who || l.bundle.audience?.id === who) && matchLane(l, search)) } : data), [data, who, search]);
   const { nodes, edges } = useMemo(() => (shown ? buildPlanMap(shown, tools.advice, tools.handlers) : { nodes: [], edges: [] }), [shown, tools.advice, tools.handlers]);
   if (error) return <div className="card p-6 text-red-300 text-sm">{error}</div>;
   if (!shown) return <div className="card"><Spinner big text="Завантажуємо карту…" /></div>;
@@ -390,15 +390,6 @@ export default function FunnelMap({ query, who, version, tools, bundles, bundleI
         {loading && <div className="absolute right-3 top-3 z-20 rounded-full bg-slate-900/90 ring-1 ring-slate-700 px-3 py-1.5"><Spinner text="Оновлюємо карту…" /></div>}
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-semibold mr-1">Карта</h1>
-          <select aria-label="Зв'язка" className="inp !w-auto max-w-[320px] !py-1" value={bundleId} onChange={(e) => onBundle(e.target.value)}>
-            <option value="">Усі воронки</option>
-            {groupByProduct(bundles, (b) => b.product).map(([product, list]) => (
-              <optgroup key={product} label={product}>
-                <option value={`product:${product}`}>▶ Усі зв'язки продукту ({list.length})</option>
-                {list.map((b) => <option key={b.id} value={b.id}>{b.code ? `[${b.code}] ` : ''}{b.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
           {controls}
           <span className="ml-auto flex flex-wrap items-center gap-2">
             {!shown.metaConnected && <Link to="/connections" className="text-xs text-amber-200 hover:underline">Кабінет не підключено</Link>}
@@ -410,12 +401,13 @@ export default function FunnelMap({ query, who, version, tools, bundles, bundleI
         {tools.bar}
         {tools.modal}
         <div className="flex gap-3 flex-1 min-h-0">
+          {side}
           {tools.shelfPanel}
           {shown.lanes.length === 0 ? (
             <div className="card p-8 text-center flex-1 text-slate-400 text-sm">{who ? 'У цього аватара ще нема зв\'язок.' : 'Воронок ще нема. Натисніть «Нова зв\'язка»: аудиторія, обіцянка і шлях.'}</div>
           ) : (
             <div ref={box} className="relative flex-1 rounded-xl overflow-hidden border border-slate-800">
-              <ReactFlow key={`${bundleId || who || 'all'}:${tools.advice ? 'hints' : 'plain'}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode="dark" onInit={(flow) => openReadable(flow, nodes, box.current)} minZoom={0.03} maxZoom={2} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}>
+              <ReactFlow key={`${bundleId || who || 'all'}:${search}:${tools.advice ? 'hints' : 'plain'}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode="dark" onInit={(flow) => openReadable(flow, nodes, box.current)} minZoom={0.03} maxZoom={2} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}>
                 <Background gap={32} color="#1e293b" />
                 <Controls showInteractive={false} />
                 <MiniMap pannable zoomable nodeColor={(n) => (n.type === 'sale' ? '#34d399' : n.type === 'lane' ? '#8b5cf6' : '#334155')} maskColor="rgba(2,6,23,.7)" />

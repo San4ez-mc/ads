@@ -1,10 +1,11 @@
 // «Карта» — головний робочий екран. Зверху візуальна карта воронок (components/FunnelMap). Під нею — короткий список
 // зв'язок для порівняння і ОДНА вибрана: людина (аватар) → кроки рядками (крок, скільки людей, що заважає) → історія.
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { api, fmt } from '../api/client';
-import { groupByProduct } from '../lib/products';
+import { groupByProduct, buildTree, productName, inSelection, matchLane } from '../lib/products';
+import BundleTree, { Stats, SearchBox } from '../components/BundleTree';
 import { jumpTo } from '../lib/scroll';
 import { useAuthStore } from '../stores/authStore';
 import { COLOR } from '../lib/mapLayout';
@@ -247,55 +248,6 @@ function History({ lane }) {
   );
 }
 
-/** Список для порівняння: одна зв'язка — один рядок, цифри стоять стовпчиками. Натискання відкриває її нижче. */
-function BundleList({ lanes, avatars, selected, onSelect }) {
-  const [all, setAll] = useState(false);
-  const spent = lanes.filter((l) => l.metrics.spend > 0 || l.metrics.sales > 0);
-  const shown = all || !spent.length ? lanes : lanes.filter((l) => spent.includes(l) || l.bundle.id === selected);
-  const rest = lanes.length - shown.length;
-  return (
-    <div className="rounded-xl border border-slate-700 bg-slate-900 overflow-x-auto">
-      <table className="w-full text-sm min-w-[720px]">
-        <thead>
-          <tr className="text-xs text-slate-400 text-right">
-            <th className="text-left font-normal px-4 py-2">Зв'язка і для кого</th>
-            {['Витрачено', 'Переходи', 'Продажі', 'Ціна клієнта'].map((h) => <th key={h} className="font-normal px-4 w-[120px]">{h}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {groupByProduct(shown, (l) => l.bundle.product).map(([product, list]) => (
-            <Fragment key={product}>
-              <tr className="border-t border-slate-700 bg-slate-950/60"><td colSpan={5} className="text-left px-4 py-1.5 text-xs font-semibold text-violet-300">{product} <span className="font-normal text-slate-500">· зв'язок: {list.length}</span></td></tr>
-              {list.map((l) => {
-            const b = l.bundle; const m = l.metrics; const a = avatars.get(b.audience?.id); const on = b.id === selected;
-            const [label, cls] = STATUS[b.status] || STATUS.draft;
-            return (
-              <tr key={b.id} onClick={() => onSelect(b.id)} className={clsx('border-t border-slate-800 text-right tabular-nums cursor-pointer', on ? 'bg-brand/15' : 'hover:bg-slate-800/60')}>
-                <td className={clsx('text-left px-4 py-2 border-l-4', on ? 'border-brand' : 'border-transparent')}>
-                  <button type="button" aria-pressed={on} className="text-left flex items-center gap-2">
-                    <Face avatar={a || { name: '?' }} size={28} />
-                    <span className="leading-tight">
-                      <span className="block font-medium">{b.code ? `${b.code} · ` : ''}{b.name} <span className={clsx('ml-1 text-[11px] px-1.5 py-0.5 rounded font-normal', cls)}>{label}</span></span>
-                      <span className="block text-xs text-slate-400">{a?.name || 'аватара не вибрано'}</span>
-                    </span>
-                  </button>
-                </td>
-                <td className="px-4">{m.hasAds ? fmt.money(m.spend) : '—'}</td>
-                <td className="px-4">{m.hasAds ? fmt.int(m.linkClicks) : '—'}</td>
-                <td className="px-4" style={m.sales ? { color: '#34d399' } : undefined}>{m.sales}</td>
-                <td className="px-4" style={m.saleCost ? { color: COLOR[m.state] } : undefined}>{m.saleCost ? fmt.money(m.saleCost) : '—'}</td>
-              </tr>
-            );
-              })}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
-      {(rest > 0 || all) && <button type="button" className="w-full text-left px-4 py-2 border-t border-slate-800 text-xs text-slate-400 hover:text-slate-100" onClick={() => setAll(!all)}>{all ? 'Лише ті, де є витрати чи продажі' : `Ще ${rest} без витрат — показати`}</button>}
-    </div>
-  );
-}
-
 /** Людина одним рядком: хто це і що заважає купити. Повний опис — за кнопкою. */
 function Person({ avatar, bundleId, canEdit, walking, onEdit, onChanged }) {
   const [open, setOpen] = useState(false);
@@ -403,6 +355,118 @@ function Lane({ lane, avatar, target, rights, reload, onEditAvatar, onEditBundle
   );
 }
 
+/** Назва зв'язки з олівцем: змінюється тут же, без відкривання редактора. */
+function RenameInline({ bundle, reload }) {
+  const [edit, setEdit] = useState(false);
+  const [name, setName] = useState(bundle.name);
+  const [error, setError] = useState('');
+  async function save(e) {
+    e.preventDefault();
+    if (!name.trim() || name.trim() === bundle.name) { setEdit(false); return; }
+    try { await api.patchBundle(bundle.id, { name: name.trim() }); setEdit(false); await reload(); } catch (err) { setError(err.message); }
+  }
+  if (!edit) return <button type="button" className="text-xs text-slate-400 hover:text-slate-100" title="Змінити назву" onClick={() => { setName(bundle.name); setError(''); setEdit(true); }}>✎ назва</button>;
+  return (
+    <form onSubmit={save} className="flex items-center gap-1 flex-1 min-w-[260px]">
+      <input aria-label="Нова назва зв'язки" autoFocus className="inp !py-0.5 text-sm flex-1" value={name} onChange={(e) => setName(e.target.value)} />
+      <button className="btn-primary !py-0.5 !px-2 text-xs">Зберегти</button>
+      <button type="button" className="btn-ghost !py-0.5 !px-2 text-xs" onClick={() => setEdit(false)}>Ні</button>
+      {error && <span className="text-xs text-red-300">{error}</span>}
+    </form>
+  );
+}
+
+/**
+ * Таблиці під картою: продукт → аватар → зв'язка. Усе згорнуто, відкривається за натисканням, тому сторінка не важка:
+ * повний розбір зв'язки (кроки, коментарі, історія) малюється лише коли її відкрито.
+ */
+function Groups({ lanes, selected, focusId, search, avatars, rights, reload, refresh, onEditAvatar, onEditBundle, onEditAd, target }) {
+  const [open, setOpen] = useState(() => new Set());
+  const searching = !!search.trim();
+  const toggle = (k) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const tree = buildTree(lanes, '');
+  // Вибір у дереві або перехід з карти відкриває потрібну гілку.
+  useEffect(() => {
+    const keys = [];
+    const add = (l, bundle) => { const p = productName(l.bundle.product); keys.push(`p:${p}`, `a:${p}:${l.bundle.audience?.id || 'none'}`); if (bundle) keys.push(`b:${l.bundle.id}`); };
+    if (selected && !selected.startsWith('product:') && !selected.startsWith('avatar:')) { const l = lanes.find((x) => x.bundle.id === selected); if (l) add(l, true); }
+    else if (selected) lanes.forEach((l) => add(l, false));
+    if (focusId) { const l = lanes.find((x) => x.bundle.id === focusId); if (l) add(l, true); }
+    if (keys.length) setOpen((s) => new Set([...s, ...keys]));
+  }, [selected, focusId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const archive = async (b, on) => { try { await api.patchBundle(b.id, { status: on ? 'archived' : 'draft' }); await refresh(); } catch (e) { window.alert(e.message); } };
+  const archiveAll = async (list) => {
+    if (!window.confirm(`Заархівувати всі зв'язки цього продукту: ${list.length}? Їх можна повернути з архіву.`)) return;
+    try { for (const l of list) await api.patchBundle(l.bundle.id, { status: 'archived' }); await refresh(); } catch (e) { window.alert(e.message); }
+  };
+  if (!tree.length) return <div className="card p-6 text-center text-slate-400 text-sm">{searching ? 'За цим пошуком зв\'язок нема.' : 'Тут зв\'язок нема.'}</div>;
+  return (
+    <div className="space-y-4">
+      {tree.map((p) => {
+        const pk = `p:${p.product}`; const pOpen = searching || open.has(pk);
+        return (
+          <section key={pk} className="rounded-xl border-2 border-violet-900/70 overflow-hidden" aria-label={`Продукт ${p.product}`}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-violet-950/40 px-4 py-2.5">
+              <button type="button" aria-expanded={pOpen} className="flex items-center gap-2 text-left flex-1 min-w-[240px]" onClick={() => toggle(pk)}>
+                <span className="text-slate-400">{pOpen ? '▾' : '▸'}</span>
+                <span className="text-base font-semibold text-violet-200">{p.product}</span>
+                <span className="text-xs text-slate-500">аватарів: {p.avatars.length} · зв'язок: {p.stats.count}</span>
+              </button>
+              <Stats className="text-sm text-slate-300" s={p.stats} />
+              {rights.edit && <button type="button" className="text-xs text-slate-400 hover:text-slate-100" onClick={() => archiveAll(p.lanes)}>В архів усе</button>}
+            </div>
+            {pOpen && p.avatars.map((a) => {
+              const ak = `a:${p.product}:${a.id}`; const aOpen = searching || open.has(ak); const av = avatars.get(a.id);
+              return (
+                <div key={ak} className="border-t border-slate-700">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-slate-900 px-4 py-2 pl-6">
+                    <button type="button" aria-expanded={aOpen} className="flex items-center gap-2 text-left flex-1 min-w-[220px]" onClick={() => toggle(ak)}>
+                      <span className="text-slate-500">{aOpen ? '▾' : '▸'}</span>
+                      <Face avatar={av || a.audience || { name: '?' }} size={26} />
+                      <span className="font-medium">{a.name}</span>
+                      <span className="text-xs text-slate-500">зв'язок: {a.lanes.length}</span>
+                    </button>
+                    <Stats className="text-xs text-slate-400" s={a.stats} />
+                    {rights.edit && av && <button type="button" className="text-xs text-slate-400 hover:text-slate-100" onClick={() => onEditAvatar(av)}>Аватар: змінити</button>}
+                  </div>
+                  {aOpen && (
+                    <div className="space-y-3 p-3 pl-6 bg-slate-950/40">
+                      {a.lanes.map((l) => {
+                        const b = l.bundle; const bk = `b:${b.id}`; const bOpen = open.has(bk); const st = STATUS[b.status] || STATUS.draft;
+                        const act = (l.ads || []).filter((x) => x.effectiveStatus === 'ACTIVE').length;
+                        return (
+                          <div key={bk} id={bOpen ? undefined : `b-${b.id}`} className={clsx('rounded-lg border border-slate-700 border-l-4 overflow-hidden', b.status === 'archived' ? 'border-l-slate-600 opacity-70' : 'border-l-brand')}>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 bg-slate-900">
+                              <button type="button" aria-expanded={bOpen} className="flex items-center gap-2 text-left min-w-[240px] flex-1" onClick={() => toggle(bk)}>
+                                <span className="text-slate-500">{bOpen ? '▾' : '▸'}</span>
+                                <span className="font-medium">{b.code && <b className="text-slate-400">{b.code} · </b>}{b.name}</span>
+                                <span className={clsx('text-[11px] px-1.5 py-0.5 rounded', st[1])}>{st[0]}</span>
+                              </button>
+                              <Stats className="text-xs text-slate-300" s={{ spend: l.metrics.spend, sales: l.metrics.sales, active: act }} />
+                              {rights.edit && (
+                                <span className="flex items-center gap-3">
+                                  <RenameInline bundle={b} reload={refresh} />
+                                  <button type="button" className="text-xs text-slate-400 hover:text-slate-100" onClick={() => onEditBundle(b)}>Налаштувати</button>
+                                  <button type="button" className="text-xs text-slate-400 hover:text-slate-100" onClick={() => archive(b, b.status !== 'archived')}>{b.status === 'archived' ? 'Повернути з архіву' : 'В архів'}</button>
+                                </span>
+                              )}
+                            </div>
+                            {bOpen && <Lane lane={l} avatar={av} target={target} rights={rights} reload={reload} onEditAvatar={onEditAvatar} onEditBundle={() => onEditBundle(b)} onEditAd={onEditAd} />}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Гроші проєкту одним рядком: денний ліміт, курс, режим «проба». Підняти ліміт може лише суперадмін — це перевіряє сервер. */
 function Limits({ limits, canEdit, reload }) {
   const [open, setOpen] = useState(false);
@@ -456,11 +520,12 @@ export default function BoardPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [params] = useSearchParams();
-  const [picked, setPicked] = useState(() => params.get('bundle') || '');
+  const [focusId, setFocusId] = useState(() => params.get('bundle') || '');
+  const [search, setSearch] = useState('');
   const [bundleEdit, setBundleEdit] = useState(null); // { bundle, audiences, elements }
   const [avatarEdit, setAvatarEdit] = useState(null); // 'new' | аватар
   const [bundleId, setBundleId] = useState(() => params.get('bundle') || '');
-  const pickOnMap = (id) => { setBundleId(id); if (id && !id.startsWith('product:')) setPicked(id); };
+  const pickOnMap = (id) => { setBundleId(id); setFocusId(id && !id.startsWith('product:') && !id.startsWith('avatar:') ? id : ''); };
   const [version, setVersion] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [showIdle, setShowIdle] = useState(false);
@@ -476,7 +541,8 @@ export default function BoardPage() {
   // Після змін оновлюємо і карту вгорі, і таблиці під нею.
   const refresh = useCallback(() => { setVersion((v) => v + 1); return load(); }, [load]);
   const byProduct = bundleId.startsWith('product:');
-  const mapQuery = { ...range(days), archived: showArchived ? '1' : undefined, bundle: bundleId && !byProduct ? bundleId : undefined, product: byProduct ? bundleId.slice(8) : undefined };
+  const byAvatarSel = bundleId.startsWith('avatar:');
+  const mapQuery = { ...range(days), archived: showArchived ? '1' : undefined, bundle: bundleId && !byProduct && !byAvatarSel ? bundleId : undefined, product: byProduct ? bundleId.slice(8) : undefined, audience: byAvatarSel ? bundleId.slice(7) : undefined };
   const tools = useMapTools(mapQuery, refresh);
 
   // Поки аватар «думає», оновлюємо карту самі.
@@ -499,7 +565,7 @@ export default function BoardPage() {
 
   if (!data) return error ? <div role="alert" className="text-red-300 text-sm">{error}</div> : <div role="status" aria-live="polite" className="flex items-center justify-center gap-3 h-64 text-slate-400"><span aria-hidden="true" className="inline-block w-8 h-8 rounded-full border-2 border-slate-600 border-t-brand animate-spin" /><span className="text-sm">Завантажуємо карту…</span></div>;
   const byAvatar = new Map(data.avatars.map((a) => [a.id, a]));
-  const current = data.lanes.find((l) => l.bundle.id === picked) || data.lanes[0];
+  const visible = data.lanes.filter((l) => inSelection(l, bundleId) && matchLane(l, search));
   const used = new Set(data.lanes.map((l) => l.bundle.audience?.id));
   const idle = data.avatars.filter((a) => !used.has(a.id));
 
@@ -509,7 +575,7 @@ export default function BoardPage() {
       {error && <div role="alert" className="text-sm text-red-300">{error}</div>}
       {data.contentError && <div className="text-sm text-amber-200">Контент-платформа не відповідає: {data.contentError}</div>}
 
-      <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundles={data.lanes.map((l) => l.bundle)} bundleId={bundleId} onBundle={pickOnMap} onJump={(id) => { setPicked(id); setTimeout(() => jumpTo(`b-${id}`), 120); }}
+      <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundleId={bundleId} search={search} side={<BundleTree lanes={data.lanes} selected={bundleId} onSelect={pickOnMap} search={search} onSearch={setSearch} />} onJump={(id) => { setFocusId(id); setTimeout(() => jumpTo(`b-${id}`), 200); }}
         onEditBundle={(id) => { const l = data.lanes.find((x) => x.bundle.id === id); if (l) editBundle(l.bundle); }}
         controls={<>
           <select aria-label="Період" className="inp !w-auto !py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -524,11 +590,15 @@ export default function BoardPage() {
         {rights.edit && <button type="button" className="btn-ghost !py-1 text-xs" onClick={() => setAvatarEdit('new')}>Новий аватар</button>}
       </div>
       {data.lanes.length === 0 && <div className="card p-6 text-center text-slate-400 text-sm">Зв'язок ще нема. Спершу «Синхронізувати з контент-платформою», щоб прийшли аватари, потім «Нова зв'язка».</div>}
-      {current && (
+      {data.lanes.length > 0 && (
         <>
-          <BundleList lanes={data.lanes} avatars={byAvatar} selected={current.bundle.id} onSelect={setPicked} />
-          <Lane key={current.bundle.id} lane={current} avatar={byAvatar.get(current.bundle.audience?.id)} target={data.target} rights={rights} reload={load}
-            onEditAvatar={setAvatarEdit} onEditBundle={() => editBundle(current.bundle)} onEditAd={tools.handlers.onEdit} />
+          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-300">
+            <SearchBox value={search} onChange={setSearch} className="w-72" />
+            <span className="text-slate-500">Показано зв'язок: {visible.length} із {data.lanes.length}{bundleId ? ' (вибране в списку зліва)' : ''}</span>
+            {bundleId && <button type="button" className="text-xs text-brand-light hover:underline" onClick={() => pickOnMap('')}>Показати всі</button>}
+          </div>
+          <Groups lanes={visible} selected={bundleId} focusId={focusId} search={search} avatars={byAvatar} rights={rights} target={data.target} reload={load} refresh={refresh}
+            onEditAvatar={setAvatarEdit} onEditBundle={editBundle} onEditAd={tools.handlers.onEdit} />
         </>
       )}
 
