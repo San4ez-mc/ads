@@ -20,7 +20,10 @@ const router = express.Router();
 async function buildPlan(project, query) {
   const p = period(query);
   const data = await buildMapData(project, p, { all: true });
-  const where = { projectId: project.id, ...(query.bundle ? { id: String(query.bundle) } : {}), ...(query.product ? { product: String(query.product) } : {}) };
+  // Продукт у списку — це назва до коми («Розбір процесу, 1500 грн» і «… (акція)» — один продукт).
+  const prod = query.product ? String(query.product) : '';
+  const productWhere = !prod ? {} : prod === 'Без продукту' ? { OR: [{ product: null }, { product: '' }] } : { OR: [{ product: prod }, { product: { startsWith: `${prod},` } }] };
+  const where = { projectId: project.id, ...(query.bundle ? { id: String(query.bundle) } : {}), ...productWhere };
   const bundles = await db.bundle.findMany({ where, include: { audience: true }, orderBy: { createdAt: 'asc' } });
   const audiences = await db.audience.findMany({ where: { projectId: project.id }, orderBy: { createdAt: 'asc' } });
   const meta = await db.connection.count({ where: { projectId: project.id, channel: 'meta', secretRead: { not: null } } });
@@ -35,7 +38,7 @@ async function buildPlan(project, query) {
   const target = data.target;
 
   const lanes = bundles.map((b) => {
-    const ads = allAds.filter((a) => inBundle(a.campaign, b.code));
+    const ads = allAds.filter((a) => (a.bundleIds || []).includes(b.id) || inBundle(a.campaign, b.code));
     const adIds = ads.map((a) => a.externalId);
     const hasAds = ads.length > 0;
     const path = (Array.isArray(b.path) ? b.path : []).map((x) => {
