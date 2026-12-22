@@ -85,7 +85,8 @@ function formatText(r) {
 async function sendReport(r) {
   const url = process.env.REPORT_WEBHOOK_URL;
   if (url) {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(process.env.REPORT_WEBHOOK_KEY ? { Authorization: `Bearer ${process.env.REPORT_WEBHOOK_KEY}` } : {}) }, body: JSON.stringify({ ...r, text: formatText(r) }) });
+    // Воронка Flows приймає ключ у тілі (заголовки двигун не віддає) і завжди відповідає ok: успіх видно по приходу звіту.
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: process.env.REPORT_WEBHOOK_KEY || '', ...r, whenLabel: 'вечір', note: '', totals: { ...r.totals, currency: 'грн' } }) });
     if (!res.ok) throw new Error(`Воронка звіту відповіла ${res.status}`);
     return 'flows';
   }
