@@ -48,7 +48,7 @@ async function buildReport(project, date = localDate(new Date(), project.timezon
     const td = sumRows(tAds); const total = sumRows(aAds);
     const planned = b.plannedAt ? b.plannedAt.toISOString().slice(0, 10) : null;
     const targets = evaluateTargets(b.targets, total);
-    const goalLine = [b.hypothesis, targets.length ? `Ціль: ${targets.map((t) => `${t.label.toLowerCase()} ${t.better === 'low' ? 'не більше' : 'не менше'} ${t.value}${t.unit ? ` ${t.unit}` : ''}`).join('; ')}` : 'Ціль у цифрах не задано'].filter(Boolean).join('. ');
+    const goalLine = [b.hypothesis, targets.length ? `Цифри: ${targets.map((t) => `${t.label.toLowerCase()} ${t.better === 'low' ? 'не більше' : 'не менше'} ${t.value}${t.unit ? ` ${t.unit}` : ''}`).join('; ')}` : 'Ціль у цифрах не задано'].filter(Boolean).join('. ');
     const base = { code: b.code, name: b.name, product: b.product, goal: goalLine };
 
     if (b.kind === 'working') {
