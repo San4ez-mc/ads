@@ -13,6 +13,7 @@ const NAV = [
   { to: '/sites', label: 'Сайти', page: 'ads' },
   { to: '/ads', label: 'Оголошення', page: 'ads' },
   { to: '/connections', label: 'Підключення', page: 'connections' },
+  { to: '/report', label: 'Звіт', page: 'map' },
   { to: '/journal', label: 'Журнал', page: 'journal' },
   { to: '/settings', label: 'Налаштування', page: 'settings' },
 ];

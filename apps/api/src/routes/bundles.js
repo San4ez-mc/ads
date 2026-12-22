@@ -12,6 +12,7 @@ const { round2 } = require('../lib/money');
 const { logAction } = require('../services/journal');
 const c2 = require('../channels/content2');
 const { decrypt } = require('../lib/secrets');
+const { KINDS, RULES } = require('../lib/kindRules');
 
 const router = express.Router();
 const STATUSES = ['draft', 'test', 'works', 'fails', 'scale', 'archived'];
@@ -97,6 +98,8 @@ function bundleData(b, { partial } = {}) {
   if (b.stopRule !== undefined) data.stopRule = { text: str(b.stopRule?.text ?? b.stopRule, 600) };
   if (b.creativeIds !== undefined) data.creativeIds = [...new Set((Array.isArray(b.creativeIds) ? b.creativeIds : []).map((x) => String(x).slice(0, 60)).filter(Boolean))].slice(0, 30);
   if (b.status !== undefined) { if (!STATUSES.includes(b.status)) throw new ValidationError(`Стан: ${STATUSES.join(', ')}`); data.status = b.status; }
+  if (b.kind !== undefined) { if (!KINDS.includes(b.kind)) throw new ValidationError(`Вид: ${KINDS.join(', ')}`); data.kind = b.kind; }
+  if (b.plannedAt !== undefined) { if (b.plannedAt === null || b.plannedAt === '') data.plannedAt = null; else { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.plannedAt))) throw new ValidationError('Дата початку тесту: РРРР-ММ-ДД'); data.plannedAt = new Date(`${b.plannedAt}T00:00:00Z`); } }
   return data;
 }
 
@@ -114,12 +117,12 @@ router.get('/bundles', asyncHandler(async (req, res) => {
     const budget = b.testBudgetUsd === null ? null : Number(b.testBudgetUsd);
     const v = verdict({ spend, sales, target, rules: rulesOf(req.project) });
     return {
-      id: b.id, name: b.name, code: b.code, creativeIds: Array.isArray(b.creativeIds) ? b.creativeIds : [], hypothesis: b.hypothesis, product: b.product, promise: b.promise, angle: b.angle, path: b.path, status: b.status,
+      id: b.id, name: b.name, code: b.code, creativeIds: Array.isArray(b.creativeIds) ? b.creativeIds : [], hypothesis: b.hypothesis, product: b.product, promise: b.promise, angle: b.angle, path: b.path, status: b.status, kind: b.kind, plannedAt: b.plannedAt ? b.plannedAt.toISOString().slice(0, 10) : null,
       testBudgetUsd: budget, stopRule: b.stopRule, targets: evaluateTargets(b.targets, { spend, linkClicks: clicks, sales, revenue }), verdict: b.verdict, audience: b.audience, startedAt: b.startedAt, endedAt: b.endedAt,
       metrics: { ads: ads.length, running: ads.filter((a) => a.running).length, spend: round2(spend), spendUsd: round2(spend / rate), linkClicks: clicks, sales, revenue: round2(revenue), upsellRevenue: round2(upsell), upsellCount, returnPerSale: sales ? round2((revenue + upsell) / sales) : null, saleCost: sales ? round2(spend / sales) : null, budgetUsedPct: budget ? Math.round((spend / rate / budget) * 100) : null, state: v, stateLabel: LABEL[v] },
     };
   });
-  res.json({ ok: true, data: { bundles: out, statuses: STATUSES, target, targetMetrics: Object.entries(TARGET_METRICS).map(([key, v]) => ({ key, label: v.label, unit: v.unit })) } });
+  res.json({ ok: true, data: { bundles: out, statuses: STATUSES, kinds: RULES, target, targetMetrics: Object.entries(TARGET_METRICS).map(([key, v]) => ({ key, label: v.label, unit: v.unit })) } });
 }));
 
 router.post('/bundles', asyncHandler(async (req, res) => {
@@ -135,6 +138,8 @@ router.patch('/bundles/:id', asyncHandler(async (req, res) => {
   const data = bundleData(req.body || {}, { partial: true });
   if (data.status && data.status !== cur.status) {
     if (data.status === 'test' && !cur.startedAt) data.startedAt = new Date();
+    // Гіпотеза, що довела себе, стає робочою воронкою, і для неї діють інші правила.
+    if (['works', 'scale'].includes(data.status) && data.kind === undefined) data.kind = 'working';
     if (['works', 'fails'].includes(data.status)) {
       // Правило 12.2.5: тест не закривається без підсумку — інакше знання губиться.
       if (!(data.verdict ?? cur.verdict)) throw new ValidationError('Перед тим як закрити тест, запишіть підсумок: що дізнались');

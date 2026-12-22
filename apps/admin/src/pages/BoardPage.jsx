@@ -513,6 +513,19 @@ function General({ items, canEdit, reload }) {
   );
 }
 
+// Перемикач «Усі / Робочі воронки / Гіпотези»: у робочих і гіпотез різні правила (див. «Правила» в зв'язці).
+function KindSwitch({ kind, onPick, lanes }) {
+  const n = (k) => lanes.filter((l) => (l.bundle.kind || 'hypothesis') === k).length;
+  const items = [['', 'Усі', lanes.length], ['working', 'Робочі воронки', n('working')], ['hypothesis', 'Гіпотези', n('hypothesis')]];
+  return (
+    <div role="group" aria-label="Вид зв'язок" className="inline-flex rounded-lg border border-slate-700 overflow-hidden text-xs">
+      {items.map(([k, label, count]) => (
+        <button key={k || 'all'} type="button" aria-pressed={kind === k} onClick={() => onPick(k)} className={clsx('px-2.5 py-1', kind === k ? 'bg-brand text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800')}>{label}{kind ? '' : ` · ${count}`}</button>
+      ))}
+    </div>
+  );
+}
+
 export default function BoardPage() {
   const can = useAuthStore((s) => s.can);
   const rights = { edit: can('bundles'), approve: can('approve') };
@@ -532,19 +545,21 @@ export default function BoardPage() {
   const [syncing, setSyncing] = useState(false);
   const [showIdle, setShowIdle] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [kind, setKind] = useState(() => localStorage.getItem('ads.kind') || ''); // '' | working | hypothesis
+  const pickKind = (k) => { localStorage.setItem('ads.kind', k); setKind(k); setBundleId(''); setFocusId(''); };
   const [syncMsg, setSyncMsg] = useState('');
   const latest = useRef(0);
 
   const load = useCallback(async () => {
     const n = ++latest.current;
-    try { const d = await api.board({ ...range(days), archived: showArchived ? '1' : undefined }); if (n === latest.current) { setData(d); setError(''); } } catch (e) { if (n === latest.current) setError(e.message); }
-  }, [days, showArchived]);
+    try { const d = await api.board({ ...range(days), archived: showArchived ? '1' : undefined, kind: kind || undefined }); if (n === latest.current) { setData(d); setError(''); } } catch (e) { if (n === latest.current) setError(e.message); }
+  }, [days, showArchived, kind]);
   useEffect(() => { setData(null); load(); }, [load]);
   // Після змін оновлюємо і карту вгорі, і таблиці під нею.
   const refresh = useCallback(() => { setVersion((v) => v + 1); return load(); }, [load]);
   const byProduct = bundleId.startsWith('product:');
   const byAvatarSel = bundleId.startsWith('avatar:');
-  const mapQuery = { ...range(days), archived: showArchived ? '1' : undefined, bundle: bundleId && !byProduct && !byAvatarSel ? bundleId : undefined, product: byProduct ? bundleId.slice(8) : undefined, audience: byAvatarSel ? bundleId.slice(7) : undefined };
+  const mapQuery = { ...range(days), archived: showArchived ? '1' : undefined, kind: kind || undefined, bundle: bundleId && !byProduct && !byAvatarSel ? bundleId : undefined, product: byProduct ? bundleId.slice(8) : undefined, audience: byAvatarSel ? bundleId.slice(7) : undefined };
   const tools = useMapTools(mapQuery, refresh);
 
   // Поки аватар «думає», оновлюємо карту самі.
@@ -580,7 +595,7 @@ export default function BoardPage() {
       <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundleId={bundleId} search={search} side={showTree ? <BundleTree lanes={data.lanes} selected={bundleId} onSelect={pickOnMap} search={search} onSearch={setSearch} onHide={toggleTree} /> : null} onJump={(id) => { setFocusId(id); setTimeout(() => jumpTo(`b-${id}`), 200); }}
         onEditBundle={(id) => { const l = data.lanes.find((x) => x.bundle.id === id); if (l) editBundle(l.bundle); }}
         controls={<>
-          <button type="button" className="btn-ghost !py-1 text-xs" aria-pressed={showTree} onClick={toggleTree}>{showTree ? '◀ Сховати список' : '▶ Список зв\'язок'}</button>
+          <KindSwitch kind={kind} onPick={pickKind} lanes={data.lanes} /><button type="button" className="btn-ghost !py-1 text-xs" aria-pressed={showTree} onClick={toggleTree}>{showTree ? '◀ Сховати список' : '▶ Список зв\'язок'}</button>
           <select aria-label="Період" className="inp !w-auto !py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <label className="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Архів</label>
           <Limits limits={data.limits} canEdit={can('settings')} reload={refresh} />

@@ -111,6 +111,8 @@ export const api = {
   syncRun: (d) => post('/sync/run', d),
   syncRuns: () => get('/sync/runs'),
   journal: () => get('/journal'),
+  dailyReport: (date) => get(date ? `/report/daily?date=${date}` : '/report/daily'),
+  sendDailyReport: (d) => post('/report/daily/send', d || {}),
 };
 
 export const fmt = {

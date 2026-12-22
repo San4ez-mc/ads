@@ -9,6 +9,7 @@ import AnalyticsPage from './pages/AnalyticsPage';
 import AdsPage from './pages/AdsPage';
 import CreativesPage from './pages/CreativesPage';
 import ConnectionsPage from './pages/ConnectionsPage';
+import ReportPage from './pages/ReportPage';
 import JournalPage from './pages/JournalPage';
 import SitesPage from './pages/SitesPage';
 import ProductsPage from './pages/ProductsPage';
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/sites" element={<SitesPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/connections" element={<ConnectionsPage />} />
+            <Route path="/report" element={<ReportPage />} />
             <Route path="/journal" element={<JournalPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

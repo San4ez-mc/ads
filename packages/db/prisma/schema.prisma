@@ -415,6 +415,10 @@ model Bundle {
   /// Шлях: упорядкований список {elementId, note}.
   path          Json      @default("[]")
   status        String    @default("draft") // draft | test | works | fails | scale
+  /// Вид: hypothesis (гіпотеза, ще перевіряємо) | working (робоча воронка, довела окупність). Правила роботи різні (lib/kindRules.js).
+  kind          String    @default("hypothesis")
+  /// З якого дня плануємо тестувати (для щоденного звіту «що тестуємо»).
+  plannedAt     DateTime? @map("planned_at") @db.Date
   testBudgetUsd Decimal?  @map("test_budget_usd") @db.Decimal(12, 2)
   stopRule      Json      @default("{}") @map("stop_rule")
   /// Цілі зв'язки (до 3): [{metric, value}], вписує власник; порівнюються з поточними цифрами.

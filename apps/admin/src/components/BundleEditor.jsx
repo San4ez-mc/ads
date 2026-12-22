@@ -6,7 +6,11 @@ import { api } from '../api/client';
 
 const COLS = [['draft', 'Чернетка', 'Ще не запускали'], ['test', 'Тест', 'Крутиться, збираємо дані'], ['works', 'Працює', 'Ціна продажу в межах цілі'], ['scale', 'Масштабуємо', 'Додаємо бюджет'], ['fails', 'Не працює', 'Закрито з підсумком']];
 const TARGET_METRICS = [['saleCost', 'Вартість продажу, ₴'], ['cpc', 'Вартість переходу (кліку), ₴'], ['sales', 'Кількість продажів'], ['revenue', 'Дохід, ₴'], ['linkClicks', 'Кількість переходів']];
-const EMPTY = { targets: [], name: '', code: '', hypothesis: '', audienceId: '', product: '', promise: '', angle: '', pathText: '', testBudgetUsd: '', stopRule: '', verdict: '', status: 'draft' };
+const KIND_RULES = {
+  hypothesis: { label: 'Гіпотеза', short: 'Перевіряємо, чи це взагалі продає. Гроші малі, висновок за цифрами.', rules: ['Перед запуском записані: що перевіряємо, ціль (показники) і правило зупинки.', 'Бюджет тесту малий: до 300 грн на день на зв\'язку; не піднімаємо, поки нема висновку.', 'Висновок не раніше ~100 справжніх відвідувачів сторінки і 3–5 днів після останньої зміни.', 'Одна зміна за раз (реклама, або сторінка, або бот).', 'Холодну аудиторію ведемо на безкоштовний крок, а не на оплату.', 'Тест закривається лише з підсумком: працює (стає робочою воронкою) або не працює (в архів).'] },
+  working: { label: 'Робоча воронка', short: 'Довела окупність. Не ламаємо, масштабуємо обережно, стежимо за втомою.', rules: ['Зміни лише через пропозицію «було → стане» і слово власника.', 'Бюджет піднімаємо кроками не більше +20% раз на 3 дні, після кожного кроку дивимось ціну продажу.', 'Нові креативи додаємо поруч зі старими, а не замість.', 'Щотижня перевірка втоми креативу і піксель на всьому шляху.', 'Стоп-сигнал: ціна продажу вища за ціль у 1,5 раза три дні поспіль.', 'Сторінку, бот і оголошення не міняємо одночасно.'] },
+};
+const EMPTY = { targets: [], name: '', code: '', hypothesis: '', audienceId: '', product: '', promise: '', angle: '', pathText: '', testBudgetUsd: '', stopRule: '', verdict: '', status: 'draft', kind: 'hypothesis', plannedAt: '' };
 
 // Креативи групами за болем (порядок за кодом болю; без болю — в кінці).
 function groupByPain(list) {
@@ -16,7 +20,7 @@ function groupByPain(list) {
 }
 
 export default function BundleEditor({ bundle, audiences, elements, onClose, onSaved }) {
-  const [f, setF] = useState(() => (bundle ? { targets: (bundle.targets || []).map((t) => ({ metric: t.metric, value: String(t.value) })), name: bundle.name, code: bundle.code || '', hypothesis: bundle.hypothesis || '', audienceId: bundle.audience?.id || '', product: bundle.product || '', promise: bundle.promise || '', angle: bundle.angle || '', path: bundle.path || [], creativeIds: bundle.creativeIds || [], testBudgetUsd: bundle.testBudgetUsd ?? '', stopRule: bundle.stopRule?.text || '', verdict: bundle.verdict || '', status: bundle.status } : { ...EMPTY, path: [] }));
+  const [f, setF] = useState(() => (bundle ? { targets: (bundle.targets || []).map((t) => ({ metric: t.metric, value: String(t.value) })), name: bundle.name, code: bundle.code || '', hypothesis: bundle.hypothesis || '', audienceId: bundle.audience?.id || '', product: bundle.product || '', promise: bundle.promise || '', angle: bundle.angle || '', path: bundle.path || [], creativeIds: bundle.creativeIds || [], testBudgetUsd: bundle.testBudgetUsd ?? '', stopRule: bundle.stopRule?.text || '', verdict: bundle.verdict || '', status: bundle.status, kind: bundle.kind || 'hypothesis', plannedAt: bundle.plannedAt || '' } : { ...EMPTY, path: [] }));
   const [errs, setErrs] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +49,7 @@ export default function BundleEditor({ bundle, audiences, elements, onClose, onS
     if (closing && !f.verdict.trim()) er.verdict = 'Запишіть, що дізнались, — без цього тест не закривається';
     setErrs(er); if (Object.keys(er).length) return;
     setBusy(true); setError('');
-    const body = { name: f.name, code: f.code, hypothesis: f.hypothesis, audienceId: f.audienceId || null, product: f.product, promise: f.promise, angle: f.angle, path: f.path, creativeIds: f.creativeIds || [], testBudgetUsd: f.testBudgetUsd === '' ? null : Number(f.testBudgetUsd), stopRule: { text: f.stopRule }, targets: (f.targets || []).filter((t) => t.metric && Number(String(t.value).replace(',', '.')) > 0), verdict: f.verdict, status: f.status };
+    const body = { name: f.name, code: f.code, hypothesis: f.hypothesis, audienceId: f.audienceId || null, product: f.product, promise: f.promise, angle: f.angle, path: f.path, creativeIds: f.creativeIds || [], testBudgetUsd: f.testBudgetUsd === '' ? null : Number(f.testBudgetUsd), stopRule: { text: f.stopRule }, targets: (f.targets || []).filter((t) => t.metric && Number(String(t.value).replace(',', '.')) > 0), verdict: f.verdict, status: f.status, kind: f.kind, plannedAt: f.plannedAt || null };
     try { if (bundle) await api.patchBundle(bundle.id, body); else await api.createBundle(body); onSaved(); } catch (err) { setError(err.message); setBusy(false); }
   }
   async function setArchived(on) { setBusy(true); try { await api.patchBundle(bundle.id, { status: on ? 'archived' : 'draft' }); onSaved(); } catch (err) { setError(err.message); setBusy(false); } }
@@ -54,6 +58,14 @@ export default function BundleEditor({ bundle, audiences, elements, onClose, onS
   return (
     <form onSubmit={save} className="card p-5 space-y-4 max-w-4xl">
       <div className="flex items-center gap-3"><h2 className="text-lg font-medium flex-1">{bundle ? 'Зв\'язка' : 'Нова зв\'язка'}</h2><button type="button" className="btn-ghost" onClick={onClose}>Закрити</button></div>
+      <div className="rounded-lg border border-slate-700 bg-slate-950/60 p-3 space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <div><label className="lbl" htmlFor="b-kind">Вид</label><select id="b-kind" className="inp !w-auto" value={f.kind} onChange={set('kind')}><option value="hypothesis">Гіпотеза (перевіряємо)</option><option value="working">Робоча воронка (довела окупність)</option></select></div>
+          <div><label className="lbl" htmlFor="b-plan">Тестуємо з дня</label><input id="b-plan" type="date" className="inp !w-auto" value={f.plannedAt} onChange={set('plannedAt')} /></div>
+        </div>
+        <div className="text-xs text-slate-300"><b>{KIND_RULES[f.kind].label}.</b> {KIND_RULES[f.kind].short}</div>
+        <ul className="text-xs text-slate-400 list-disc pl-5 space-y-0.5">{KIND_RULES[f.kind].rules.map((r) => <li key={r}>{r}</li>)}</ul>
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
         <div className="md:col-span-2"><label className="lbl" htmlFor="b-name">Назва</label><input id="b-name" className="inp" value={f.name} onChange={set('name')} placeholder="Лендінг → бот · рутина · власники бізнесу" />{errs.name && <p className="text-red-300 text-xs mt-1">{errs.name}</p>}</div>
         <div><label className="lbl" htmlFor="b-code">Код</label><input id="b-code" className="inp" value={f.code} onChange={set('code')} placeholder="A1" />{errs.code ? <p className="text-red-300 text-xs mt-1">{errs.code}</p> : <p className="text-xs text-slate-500 mt-1">Кампанія з «[{f.code || 'A1'}]» у назві потрапить у цю зв'язку.</p>}</div>

@@ -74,7 +74,7 @@ export default function BundleTree({ lanes, selected, onSelect, search, onSearch
                       const act = (l.ads || []).filter((x) => x.effectiveStatus === 'ACTIVE').length;
                       return (
                         <button key={b.id} type="button" aria-pressed={on} className={clsx(row(on), 'pl-9')} onClick={() => onSelect(b.id)}>
-                          <div className="text-[13px] leading-tight truncate" title={b.name}>{b.code && <b className="text-slate-400">{b.code} </b>}{b.name}{b.status === 'archived' && <span className="ml-1 text-[10px] text-slate-500">(архів)</span>}</div>
+                          <div className="text-[13px] leading-tight truncate" title={b.name}>{b.code && <b className="text-slate-400">{b.code} </b>}{b.name}{b.status === 'archived' && <span className="ml-1 text-[10px] text-slate-500">(архів)</span>}<span className={clsx('ml-1 text-[10px] rounded px-1', b.kind === 'working' ? 'bg-emerald-900/60 text-emerald-300' : 'bg-amber-900/40 text-amber-300')}>{b.kind === 'working' ? 'робоча' : 'гіпотеза'}</span></div>
                           <Stats className="text-[11px] text-slate-500" s={{ spend: m.spend, sales: m.sales, active: act }} />
                         </button>
                       );

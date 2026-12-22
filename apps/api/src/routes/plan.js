@@ -23,7 +23,7 @@ async function buildPlan(project, query) {
   // Продукт у списку — це назва до коми («Розбір процесу, 1500 грн» і «… (акція)» — один продукт).
   const prod = query.product ? String(query.product) : '';
   const productWhere = !prod ? {} : prod === 'Без продукту' ? { OR: [{ product: null }, { product: '' }] } : { OR: [{ product: prod }, { product: { startsWith: `${prod},` } }] };
-  const where = { projectId: project.id, ...(query.bundle ? { id: String(query.bundle) } : {}), ...productWhere, ...(query.audience ? { audienceId: String(query.audience) } : {}),...(query.bundle || query.archived === '1' ? {} : { status: { not: 'archived' } }) };
+  const where = { projectId: project.id, ...(query.bundle ? { id: String(query.bundle) } : {}), ...productWhere, ...(query.audience ? { audienceId: String(query.audience) } : {}), ...(['hypothesis', 'working'].includes(query.kind) ? { kind: query.kind } : {}),...(query.bundle || query.archived === '1' ? {} : { status: { not: 'archived' } }) };
   const bundles = await db.bundle.findMany({ where, include: { audience: true }, orderBy: { createdAt: 'asc' } });
   const audiences = await db.audience.findMany({ where: { projectId: project.id }, orderBy: { createdAt: 'asc' } });
   const meta = await db.connection.count({ where: { projectId: project.id, channel: 'meta', secretRead: { not: null } } });
@@ -55,7 +55,7 @@ async function buildPlan(project, query) {
     const revenue = ads.reduce((s, a) => s + a.revenue, 0); const upsell = ads.reduce((s, a) => s + (a.upsellRevenue || 0), 0);
     const state = hasAds ? verdict({ spend, sales, target, rules: rulesOf(project) }) : 'none';
     return {
-      bundle: { id: b.id, name: b.name, code: b.code, status: b.status, product: b.product, promise: b.promise, angle: b.angle, hypothesis: b.hypothesis, path: b.path, creativeIds: Array.isArray(b.creativeIds) ? b.creativeIds : [], stopRule: b.stopRule, verdict: b.verdict, audience: publicAvatar(b.audience), testBudgetUsd: b.testBudgetUsd === null ? null : Number(b.testBudgetUsd) },
+      bundle: { id: b.id, name: b.name, code: b.code, status: b.status, kind: b.kind, plannedAt: b.plannedAt ? b.plannedAt.toISOString().slice(0, 10) : null, product: b.product, promise: b.promise, angle: b.angle, hypothesis: b.hypothesis, path: b.path, creativeIds: Array.isArray(b.creativeIds) ? b.creativeIds : [], stopRule: b.stopRule, verdict: b.verdict, audience: publicAvatar(b.audience), testBudgetUsd: b.testBudgetUsd === null ? null : Number(b.testBudgetUsd) },
       creatives: planned, creativeIds: ids, missingCreatives: ids.length - planned.length,
       ads, path,
       metrics: { hasAds, impressions: ads.reduce((s, a) => s + (a.impressions || 0), 0), linkClicks: ads.reduce((s, a) => s + (a.linkClicks || 0), 0), spend: round2(spend), sales, revenue: round2(revenue), upsellRevenue: round2(upsell), saleCost: sales ? round2(spend / sales) : null, state, stateLabel: hasAds ? LABEL[state] : 'ще нема даних з реклами' },
