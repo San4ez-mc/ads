@@ -373,6 +373,8 @@ function Spinner({ text, big = false }) {
 }
 
 export default function FunnelMap({ query, who, version, tools, bundleId, search = '', side, onEditBundle, onJump, controls, actions }) {
+  const [wheelZoom, setWheelZoom] = useState(() => { try { return localStorage.getItem('ads-wheel') === 'zoom'; } catch (e) { return false; } });
+  const toggleWheel = () => setWheelZoom((v) => { try { localStorage.setItem('ads-wheel', v ? 'scroll' : 'zoom'); } catch (e) { /* без збереження */ } return !v; });
   const box = useRef(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -396,6 +398,7 @@ export default function FunnelMap({ query, who, version, tools, bundleId, search
             {!shown.metaConnected && <Link to="/connections" className="text-xs text-amber-200 hover:underline">Кабінет не підключено</Link>}
             {actions}
             {tools.button}
+            <button type="button" className="btn-ghost !py-1 text-xs" aria-pressed={wheelZoom} title={wheelZoom ? 'Колесо мишки зумить карту. Натисніть, щоб колесо гортало карту' : 'Колесо мишки гортає карту. Натисніть, щоб колесо зумило'} onClick={toggleWheel}>{wheelZoom ? '🔍 Колесо: зум' : '↕ Колесо: гортання'}</button>
           </span>
         </div>
         {tools.summary}
@@ -408,7 +411,7 @@ export default function FunnelMap({ query, who, version, tools, bundleId, search
             <div className="card p-8 text-center flex-1 text-slate-400 text-sm">{who ? 'У цього аватара ще нема зв\'язок.' : 'Воронок ще нема. Натисніть «Нова зв\'язка»: аудиторія, обіцянка і шлях.'}</div>
           ) : (
             <div ref={box} className="relative flex-1 rounded-xl overflow-hidden border border-slate-800">
-              <ReactFlow key={`${bundleId || who || 'all'}:${search}:${tools.advice ? 'hints' : 'plain'}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode="dark" onInit={(flow) => openReadable(flow, nodes, box.current)} minZoom={0.03} maxZoom={2} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}>
+              <ReactFlow key={`${bundleId || who || 'all'}:${search}:${tools.advice ? 'hints' : 'plain'}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode="dark" onInit={(flow) => openReadable(flow, nodes, box.current)} minZoom={0.03} maxZoom={2} panOnScroll={!wheelZoom} zoomOnScroll={wheelZoom} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}>
                 <Background gap={32} color="#1e293b" />
                 <Controls showInteractive={false} />
                 <MiniMap pannable zoomable nodeColor={(n) => (n.type === 'sale' ? '#34d399' : n.type === 'lane' ? '#8b5cf6' : '#334155')} maskColor="rgba(2,6,23,.7)" />
