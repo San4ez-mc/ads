@@ -54,7 +54,9 @@ function Row({ a }) {
   );
 }
 
-export default function LinksPage() {
+export default function LinksPage() { return <LinksPanel />; }
+
+export function LinksPanel({ compact = false }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -65,7 +67,7 @@ export default function LinksPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <h1 className="text-lg font-semibold">Посилання</h1>
+        {!compact && <h1 className="text-lg font-semibold">Посилання</h1>}
         <input aria-label="Пошук" className="inp !w-64" placeholder="Знайти аватар (KS1, I3…)" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {data.products.map((p) => {

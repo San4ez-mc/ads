@@ -13,6 +13,7 @@ import AvatarCard, { AvatarForm, Face } from '../components/AvatarCard';
 import BundleEditor from '../components/BundleEditor';
 import ActionButton from '../components/ActionButton';
 import FunnelMap, { useMapTools } from '../components/FunnelMap';
+import { LinksPanel } from './LinksPage';
 
 const STATUS = { draft: ['чернетка', 'bg-slate-800 text-slate-300'], test: ['тест', 'bg-sky-900/50 text-sky-200'], works: ['працює', 'bg-emerald-900/50 text-emerald-200'], scale: ['масштабуємо', 'bg-emerald-900/50 text-emerald-200'], fails: ['не працює', 'bg-red-900/50 text-red-200'] };
 const TEST = { planned: 'заплановано', running: 'перевіряємо', won: 'спрацювало', lost: 'не спрацювало', stopped: 'зупинено' };
@@ -530,6 +531,8 @@ export default function BoardPage() {
   const can = useAuthStore((s) => s.can);
   const rights = { edit: can('bundles'), approve: can('approve') };
   const [days, setDays] = useState(30);
+  const [showLinks, setShowLinks] = useState(() => { try { return localStorage.getItem('ads-links-open') !== '0'; } catch (e) { return true; } });
+  const toggleLinks = () => setShowLinks((v) => { try { localStorage.setItem('ads-links-open', v ? '0' : '1'); } catch (e) { /* без збереження */ } return !v; });
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [params] = useSearchParams();
@@ -598,9 +601,15 @@ export default function BoardPage() {
           <KindSwitch kind={kind} onPick={pickKind} lanes={data.lanes} /><button type="button" className="btn-ghost !py-1 text-xs" aria-pressed={showTree} onClick={toggleTree}>{showTree ? '◀ Сховати список' : '▶ Список зв\'язок'}</button>
           <select aria-label="Період" className="inp !w-auto !py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <label className="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Архів</label>
+          <button type="button" className="btn-ghost !py-1 text-xs" onClick={() => { if (!showLinks) toggleLinks(); setTimeout(() => jumpTo('map-links'), 150); }}>Посилання ↓</button>
           <Limits limits={data.limits} canEdit={can('settings')} reload={refresh} />
         </>}
         actions={rights.edit && <button type="button" className="btn-ghost !py-1.5" onClick={() => editBundle(null)}>Нова зв'язка</button>} />
+
+      <section id="map-links" className="scroll-mt-14 space-y-2 pt-3">
+        <button type="button" className="text-lg font-semibold hover:underline" aria-expanded={showLinks} onClick={toggleLinks}>{showLinks ? '▾' : '▸'} Посилання: лендінги, воронки, креативи, реклама</button>
+        {showLinks && <LinksPanel compact />}
+      </section>
 
       <div id="under-map" className="pt-5 border-t border-slate-800 flex flex-wrap items-center gap-2 scroll-mt-14">
         <h2 className="text-lg font-semibold mr-2">Зв'язки</h2>
