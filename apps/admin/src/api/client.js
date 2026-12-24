@@ -74,6 +74,7 @@ export const api = {
   creatives: () => get('/creatives?limit=200'),
   creativeMap: () => get('/map/creatives'),
   library: () => get('/map/library'),
+  links: () => get('/links'),
   analyze: (p) => get(`/map/analyze${qs(p)}`),
   wishes: () => get('/creatives/wishes'),
   orderCreatives: (d) => post('/creatives/order', d),
