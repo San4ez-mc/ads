@@ -1,4 +1,5 @@
 // Вікно «Зв'язка»: кому, що обіцяємо, яким шляхом ведемо, які креативи, скільки грошей і коли зупинити.
+import { thumb } from '../lib/thumb';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
@@ -96,7 +97,7 @@ export default function BundleEditor({ bundle, audiences, elements, onClose, onS
                       const on = (f.creativeIds || []).includes(c.id);
                       return (
                         <button type="button" key={c.id} onClick={() => toggleCreative(c.id)} aria-pressed={on} title={c.hook || c.topic || ''} className={clsx('rounded-lg overflow-hidden border-2 text-left bg-slate-900', on ? 'border-brand' : 'border-slate-700 opacity-80 hover:opacity-100')}>
-                          <div className="aspect-[4/5] bg-slate-950 flex items-center justify-center">{c.mediaUrl && c.mediaType === 'image' ? <img src={c.mediaUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="max-h-full max-w-full object-contain" /> : <span className="text-[11px] text-slate-500 px-1 text-center">{c.mediaType === 'video' ? 'відео' : 'без зображення'}</span>}</div>
+                          <div className="aspect-[4/5] bg-slate-950 flex items-center justify-center">{c.mediaUrl && c.mediaType === 'image' ? <img src={thumb(c.mediaUrl, 400)} alt="" loading="lazy" referrerPolicy="no-referrer" className="max-h-full max-w-full object-contain" /> : <span className="text-[11px] text-slate-500 px-1 text-center">{c.mediaType === 'video' ? 'відео' : 'без зображення'}</span>}</div>
                           <div className="px-1.5 py-1 text-[11px] text-slate-300 line-clamp-2">№{c.number} {c.hook || c.topic || ''}</div>
                         </button>
                       );

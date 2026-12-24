@@ -1,5 +1,6 @@
 // «Карта» — головний робочий екран. Зверху візуальна карта воронок (components/FunnelMap). Під нею — короткий список
 // зв'язок для порівняння і ОДНА вибрана: людина (аватар) → кроки рядками (крок, скільки людей, що заважає) → історія.
+import { thumb } from '../lib/thumb';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
@@ -77,6 +78,16 @@ function Comment({ c, canEdit, reload, onAction }) {
   );
 }
 
+/** Копіює захищене посилання саме на цю зв'язку (з підписом, вгадати не можна; відкривається після входу). */
+function CopyLink({ bundleId }) {
+  const [msg, setMsg] = useState('');
+  const copy = async () => {
+    try { const { url } = await api.bundleShare(bundleId); await navigator.clipboard.writeText(url); setMsg('Скопійовано'); } catch (e) { setMsg('Не вдалося'); }
+    setTimeout(() => setMsg(''), 2000);
+  };
+  return <button type="button" className="btn-ghost !py-1 text-xs" title="Посилання саме на цю зв'язку" onClick={copy}>{msg || '🔗 Посилання'}</button>;
+}
+
 function AddComment({ bundleId, column, reload }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
@@ -123,7 +134,7 @@ function AdCell({ lane, canApprove, canEdit, onEditAd, onEditBundle }) {
         const img = a.creative.imageUrl || a.creative.thumbnailUrl; const on = a.effectiveStatus === 'ACTIVE';
         return (
           <div key={a.externalId} className="flex gap-2">
-            {img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-14 h-[70px] object-cover rounded bg-slate-800 shrink-0" /> : <div className="w-14 h-[70px] rounded bg-slate-800 shrink-0" />}
+            {img ? <img src={thumb(img, 160)} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-14 h-[70px] object-cover rounded bg-slate-800 shrink-0" /> : <div className="w-14 h-[70px] rounded bg-slate-800 shrink-0" />}
             <div className="min-w-0 text-xs leading-snug">
               <div className="truncate" title={a.creative.title || a.name}>{a.creative.title || a.name}</div>
               <div className="text-slate-400">{on ? <span className="text-emerald-300">крутиться</span> : 'вимкнене'} · {fmt.money(a.spend)}</div>
@@ -135,7 +146,7 @@ function AdCell({ lane, canApprove, canEdit, onEditAd, onEditBundle }) {
       })}
       {!lane.ads.length && (planned.length ? (
         <>
-          <div className="flex flex-wrap gap-1">{planned.map((c) => (c.mediaUrl && c.mediaType === 'image' ? <img key={c.id} src={c.mediaUrl} alt={c.hook || ''} title={c.hook || ''} loading="lazy" referrerPolicy="no-referrer" className="w-14 h-[70px] object-cover rounded bg-slate-800" /> : <div key={c.id} title={c.hook || ''} className="w-14 h-[70px] rounded bg-slate-800 text-[10px] p-1 overflow-hidden">№{c.number}</div>))}</div>
+          <div className="flex flex-wrap gap-1">{planned.map((c) => (c.mediaUrl && c.mediaType === 'image' ? <img key={c.id} src={thumb(c.mediaUrl, 160)} alt={c.hook || ''} title={c.hook || ''} loading="lazy" referrerPolicy="no-referrer" className="w-14 h-[70px] object-cover rounded bg-slate-800" /> : <div key={c.id} title={c.hook || ''} className="w-14 h-[70px] rounded bg-slate-800 text-[10px] p-1 overflow-hidden">№{c.number}</div>))}</div>
           <div className="text-xs text-slate-400">Креативи готові, в рекламі ще не запущені.</div>
         </>
       ) : <div className="text-xs text-slate-400">Креативів ще нема.</div>)}
@@ -305,6 +316,7 @@ function Lane({ lane, avatar, target, rights, reload, onEditAvatar, onEditBundle
           </div>
           {b.promise && <div className="text-sm text-slate-400">Обіцяємо: <span className="text-slate-200">{b.promise}</span></div>}
         </div>
+        <CopyLink bundleId={b.id} />
         {rights.edit && <button type="button" className="btn-ghost !py-1 text-xs" onClick={onEditBundle}>Налаштувати</button>}
       </header>
 

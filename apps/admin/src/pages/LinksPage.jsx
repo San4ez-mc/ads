@@ -1,5 +1,6 @@
 // «Посилання»: усе, що відкривають руками, по продуктах і аватарах. Один рядок = один аватар:
 // лендінг, воронка, креатив, оголошення в Meta. Усе клікабельне, відкривається в новій вкладці.
+import { thumb } from '../lib/thumb';
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { api, fmt } from '../api/client';
@@ -26,7 +27,7 @@ function Row({ a }) {
       <td className="px-2 py-2">
         {a.creative ? (
           <div className="flex items-center gap-2">
-            {a.creative.imageUrl && <a href={a.creative.imageUrl} target="_blank" rel="noreferrer"><img src={a.creative.imageUrl} alt="" loading="lazy" className="w-12 h-12 object-cover rounded" /></a>}
+            {a.creative.imageUrl && <a href={a.creative.imageUrl} target="_blank" rel="noreferrer"><img src={thumb(a.creative.imageUrl, 160)} alt="" loading="lazy" className="w-12 h-12 object-cover rounded" /></a>}
             <div className="text-[13px]">№{a.creative.number}{a.creative.note && <div className="text-[11px] text-amber-700">{a.creative.note}</div>}</div>
           </div>
         ) : <span className="text-slate-400">—</span>}

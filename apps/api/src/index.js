@@ -48,6 +48,7 @@ app.use(helmet({
 }));
 // Відповідь воронки аватара (з портретом на кілька мегабайтів) і самі портрети — без входу, тому до решти.
 app.use('/api', avatarsRouter.open);
+app.use('/api', require('./routes/thumb'));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 // Воронки звертаються server-to-server (без cookie); адмінка — той самий origin. Cookie-запити з чужих origin відхиляємо.
@@ -67,8 +68,9 @@ app.get('/health', asyncHandler(async (req, res) => {
 }));
 
 app.use(authSsoRouter);
+app.use('/api', require('./routes/share').open);
 app.use('/api', projects.admin);
-app.use('/api', resolveProject, projects.scoped, connectionsRouter, adsRouter, mapRouter, bundlesRouter, adviceRouter, creativesRouter, actionsRouter, clientsRouter, planRouter, launchesRouter, experimentsRouter, sitesRouter, notesRouter, importsRouter, proposalsRouter, avatarsRouter, productsRouter, boardRouter, reportRouter, linksRouter);
+app.use('/api', resolveProject, projects.scoped, connectionsRouter, adsRouter, mapRouter, bundlesRouter, adviceRouter, creativesRouter, actionsRouter, clientsRouter, planRouter, launchesRouter, experimentsRouter, sitesRouter, notesRouter, importsRouter, proposalsRouter, avatarsRouter, productsRouter, boardRouter, reportRouter, linksRouter, require('./routes/share').scoped);
 
 // Продакшн: зібрана адмінка (npm run build:admin → public/admin) роздається цим же процесом.
 const ADMIN_DIST = path.join(__dirname, '../../../public/admin');

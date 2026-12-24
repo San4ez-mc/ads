@@ -75,6 +75,8 @@ export const api = {
   creativeMap: () => get('/map/creatives'),
   library: () => get('/map/library'),
   links: () => get('/links'),
+  resolveShare: (token) => req('GET', `/share/resolve?token=${encodeURIComponent(token)}`, undefined, { noProject: true }),
+  bundleShare: (id) => get(`/bundles/${id}/share`),
   analyze: (p) => get(`/map/analyze${qs(p)}`),
   wishes: () => get('/creatives/wishes'),
   orderCreatives: (d) => post('/creatives/order', d),

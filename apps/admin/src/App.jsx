@@ -17,6 +17,7 @@ import SettingsPage from './pages/SettingsPage';
 import LaunchPage from './pages/LaunchPage';
 import HistoryPage from './pages/HistoryPage';
 import LinksPage from './pages/LinksPage';
+import ShareOpenPage from './pages/ShareOpenPage';
 
 function ProtectedShell({ children }) {
   const { isLoading, isAuthenticated, projects } = useAuthStore();
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="/sites" element={<SitesPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/links" element={<LinksPage />} />
+            <Route path="/b/:token" element={<ShareOpenPage />} />
             <Route path="/connections" element={<ConnectionsPage />} />
             <Route path="/report" element={<ReportPage />} />
             <Route path="/journal" element={<JournalPage />} />

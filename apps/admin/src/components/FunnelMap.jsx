@@ -1,5 +1,6 @@
 // Візуальна карта воронок — верх сторінки «Карта»: доріжка на кожну зв'язку (креативи → шлях → продаж),
 // полиця креативів, «Аналізувати» з підказками і правки оголошень. Таблиці з аватарами й коментарями — під нею.
+import { thumb } from '../lib/thumb';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ReactFlow, Background, Controls, MiniMap, Handle, Position, useStore } from '@xyflow/react';
@@ -66,7 +67,7 @@ function AdNode({ data }) {
       ) : (
         <>
           <div className="flex-1 min-h-0 overflow-hidden bg-slate-950 flex items-center justify-center">
-            {!img && a.creative.videoUrl ? <video src={`${a.creative.videoUrl}#t=0.5`} muted playsInline preload="metadata" className="max-h-full max-w-full object-contain" /> : img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="max-h-full max-w-full object-contain" /> : <div className="px-6 text-center text-sm text-slate-400 leading-relaxed">{a.creative.body || 'Креатив без зображення'}</div>}
+            {!img && a.creative.videoUrl ? <video src={`${a.creative.videoUrl}#t=0.5`} muted playsInline preload="metadata" className="max-h-full max-w-full object-contain" /> : img ? <img src={thumb(img, 640)} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="max-h-full max-w-full object-contain" /> : <div className="px-6 text-center text-sm text-slate-400 leading-relaxed">{a.creative.body || 'Креатив без зображення'}</div>}
           </div>
           <div className="p-3 shrink-0 flex flex-col gap-2">
             <div className="flex items-start gap-2">
@@ -260,7 +261,7 @@ function PlannedNode({ data }) {
   return (
     <div className="h-full w-full rounded-xl overflow-hidden bg-slate-900 border-2 border-dashed border-slate-600 flex flex-col">
       <div className="h-[300px] bg-slate-950 flex items-center justify-center shrink-0">
-        {img && c.mediaType === 'image' ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="max-h-full max-w-full object-contain" /> : img && c.mediaType === 'video' ? <video src={img} muted playsInline preload="metadata" className="max-h-full max-w-full object-contain" /> : <div className="px-6 text-center text-sm text-slate-400">{c.mediaType === 'video' ? 'Відео' : 'Зображення ще створюється'}</div>}
+        {img && c.mediaType === 'image' ? <img src={thumb(img, 640)} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="max-h-full max-w-full object-contain" /> : img && c.mediaType === 'video' ? <video src={img} muted playsInline preload="metadata" className="max-h-full max-w-full object-contain" /> : <div className="px-6 text-center text-sm text-slate-400">{c.mediaType === 'video' ? 'Відео' : 'Зображення ще створюється'}</div>}
       </div>
       <div className="p-3 flex-1 min-h-0">
         <div className="flex items-center gap-2"><span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">№{c.number}</span><span className="text-[11px] text-slate-500">не запущено в рекламі</span></div>

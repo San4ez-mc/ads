@@ -1,5 +1,6 @@
 // Полиця креативів зліва від карти і «Зміни»: що людина накидала на карті, те платформа вносить у кабінет —
 // після перевірки запобіжниками й одного підтвердження. Креатив можна перетягнути на оголошення (заміна) або на групу (нове).
+import { thumb } from '../lib/thumb';
 import { Fragment, useEffect, useState } from 'react';
 import { personColor } from '../lib/mapLayout';
 import clsx from 'clsx';
@@ -45,7 +46,7 @@ export function CreativeShelf({ data, onAdd }) {
         {list.map((c) => (
           <div key={c.id} draggable={c.usable} onDragStart={(e) => { e.dataTransfer.setData(DRAG, JSON.stringify({ id: c.id, number: c.number, headline: c.headline })); e.dataTransfer.effectAllowed = 'copy'; }}
             className={clsx('rounded-lg border p-2 flex gap-2', c.ads.length ? 'border-emerald-700 bg-emerald-950/30' : 'border-slate-800', c.usable && 'cursor-grab')}>
-            {c.mediaUrl ? (c.mediaType === 'video' ? <video src={`${c.mediaUrl}#t=0.5`} muted preload="metadata" className="w-14 h-[70px] object-cover rounded shrink-0" /> : <img src={c.mediaUrl} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="w-14 h-[70px] object-cover rounded shrink-0" />) : <div className="w-14 h-[70px] rounded bg-slate-800 shrink-0" />}
+            {c.mediaUrl ? (c.mediaType === 'video' ? <video src={`${c.mediaUrl}#t=0.5`} muted preload="metadata" className="w-14 h-[70px] object-cover rounded shrink-0" /> : <img src={thumb(c.mediaUrl, 160)} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="w-14 h-[70px] object-cover rounded shrink-0" />) : <div className="w-14 h-[70px] rounded bg-slate-800 shrink-0" />}
             <div className="min-w-0 text-xs space-y-0.5">
               <div className="flex flex-wrap gap-1 items-center"><span className="text-slate-500">{c.number ? `№${c.number}` : 'з кабінету'}</span>{c.ads.length > 0 && <span className="px-1.5 rounded bg-emerald-800 text-emerald-100">в рекламі{c.ads.length > 1 ? ` ×${c.ads.length}` : ''}</span>}{c.bundles.map((b) => <span key={b} className="px-1.5 rounded bg-brand/20 text-brand-light">{b}</span>)}</div>
               <div className="line-clamp-2 leading-snug">{c.headline}</div>
