@@ -24,6 +24,16 @@ async function sessionIdentity(req) {
 
 const resolveProject = asyncHandler(async (req, res, next) => {
   const apiKey = bearer(req);
+  // MCP Ads: окремий ключ сервера (ADS_MCP_KEY). Проєкт — з ?projectId. Гроші й кабінет Meta закриті (mcpDenied).
+  if (apiKey && process.env.ADS_MCP_KEY && require('../mcp/server').eq(apiKey, process.env.ADS_MCP_KEY)) {
+    const { mcpDenied } = require('../mcp/server');
+    if (mcpDenied(req.method, req.path)) throw new ForbiddenError('Для MCP ця дія закрита: лише вручну або з окремим «так» власника');
+    const project = req.query.projectId ? await db.project.findUnique({ where: { id: String(req.query.projectId) } }) : null;
+    if (!project) throw new NotFoundError('Project', req.query.projectId || '');
+    req.project = project; req.authMethod = 'mcp'; req.actor = 'mcp:claude';
+    req.access = { role: 'superadmin', canEdit: true, pageIds: [] };
+    return next();
+  }
   if (apiKey) {
     const project = await db.project.findUnique({ where: { apiKey } });
     if (!project) throw new AuthError('Невідомий ключ проєкту');
