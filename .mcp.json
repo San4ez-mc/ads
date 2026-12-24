@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "fineko-ads": {
+      "type": "http",
+      "url": "https://ads.fineko.space/mcp",
+      "headers": { "Authorization": "Bearer ${ADS_MCP_KEY}" }
+    }
+  }
+}
