@@ -34,5 +34,13 @@ body { @apply bg-slate-950 text-slate-100; }
 .btn-primary { @apply btn bg-brand hover:bg-brand-dark text-white; }
 .btn-ghost { @apply btn bg-slate-800 hover:bg-slate-700 text-slate-200; }
 .btn-danger { @apply btn bg-red-900/60 hover:bg-red-800 text-red-200; }
-.card { @apply bg-slate-900 border border-slate-800 rounded-xl; }
+.card { @apply bg-slate-900 border border-slate-800 rounded-xl; box-shadow: 0 1px 2px rgb(15 23 42 / .06), 0 1px 1px rgb(15 23 42 / .04); }
+.no-scrollbar { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.inp:focus { box-shadow: 0 0 0 3px rgb(139 92 246 / .18); }
+select.inp { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .6rem center; }
+.btn-primary { box-shadow: 0 1px 2px rgb(91 33 182 / .35); }
+.btn-ghost { @apply border border-slate-700; }
+td, th { font-variant-numeric: tabular-nums; }
+.code-badge { @apply inline-flex items-center rounded-md bg-brand/15 text-brand-light px-1.5 py-0.5 text-xs font-semibold; }
 .lbl { @apply block text-xs text-slate-400 mb-1; }

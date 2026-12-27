@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
 import { useAuthStore } from '../stores/authStore';
 import { api, fmt } from '../api/client';
@@ -46,6 +46,13 @@ export default function Layout() {
   const [creating, setCreating] = useState(false);
   const { user, projects, currentProjectId, setProject, logout, can, currentProject } = useAuthStore();
   const items = NAV.filter((n) => can(n.page));
+  // Часті сторінки — у рядку, рідкі (підключення, журнал, налаштування…) — у меню «Ще»: без смуги прокрутки.
+  const RARE = ['/sites', '/connections', '/report', '/journal', '/settings'];
+  const main = items.filter((n) => !RARE.includes(n.to));
+  const more = items.filter((n) => RARE.includes(n.to));
+  const [moreOpen, setMoreOpen] = useState(false);
+  const loc = useLocation();
+  const moreActive = more.some((n) => loc.pathname.startsWith(n.to));
   useEffect(() => { const again = () => useAuthStore.getState().fetchMe(); window.addEventListener('project-changed', again); return () => window.removeEventListener('project-changed', again); }, []);
   const project = currentProject();
   // Якщо дані реклами не оновлюються, про це видно на кожній сторінці: інакше старі витрати читаються як теперішні.
@@ -55,17 +62,35 @@ export default function Layout() {
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-30">
         <div className="max-w-[1500px] mx-auto px-4 h-11 flex items-center gap-4">
-          <div className="font-semibold whitespace-nowrap">FINEKO Ads</div>
-          <nav className="flex items-center gap-1 overflow-x-auto">
-            {items.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => clsx('px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors', isActive ? 'bg-brand/15 text-brand-light' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800')}>
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <img src="/favicon.svg" alt="" className="w-6 h-6 rounded-md" />
+            <span className="font-semibold tracking-tight">FINEKO Ads</span>
+          </div>
+          <nav className="flex items-center gap-0.5 no-scrollbar">
+            {main.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => clsx('px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors font-medium', isActive ? 'bg-brand/15 text-brand-light shadow-[inset_0_-2px_0_0_#8b5cf6]' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800')}>
                 {n.label}
               </NavLink>
             ))}
+            {more.length > 0 && (
+              <div className="relative">
+                <button type="button" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} className={clsx('px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors font-medium', moreActive ? 'bg-brand/15 text-brand-light shadow-[inset_0_-2px_0_0_#8b5cf6]' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800')}>Ще ▾</button>
+                {moreOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setMoreOpen(false)} />
+                    <div role="menu" className="absolute left-0 top-full mt-1 z-50 min-w-[180px] card p-1 shadow-lg">
+                      {more.map((n) => (
+                        <NavLink key={n.to} to={n.to} role="menuitem" onClick={() => setMoreOpen(false)} className={({ isActive }) => clsx('block px-3 py-2 rounded-lg text-sm whitespace-nowrap', isActive ? 'bg-brand/15 text-brand-light' : 'text-slate-300 hover:bg-slate-800')}>{n.label}</NavLink>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-3">
             {project?.dryRun && <span className="text-xs px-2 py-1 rounded-md bg-amber-900/40 text-amber-200 whitespace-nowrap" title="Дії лише записуються в журнал, у кабінеті нічого не змінюється">Режим «проба»</span>}
-            <select aria-label="Проєкт" className="inp !w-auto max-w-[220px]" value={currentProjectId || ''} onChange={(e) => { if (e.target.value === 'new') { setCreating(true); return; } setProject(e.target.value); window.location.reload(); }}>
+            <select aria-label="Проєкт" className="inp !w-auto max-w-[200px] !rounded-full !py-1 !pl-3 !pr-7 font-medium cursor-pointer" value={currentProjectId || ''} onChange={(e) => { if (e.target.value === 'new') { setCreating(true); return; } setProject(e.target.value); window.location.reload(); }}>
               {projects.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               {role === 'superadmin' && <option value="new">+ Новий проєкт…</option>}
             </select>

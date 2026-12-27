@@ -373,6 +373,7 @@ function Spinner({ text, big = false }) {
 }
 
 export default function FunnelMap({ query, who, version, tools, bundleId, search = '', side, onEditBundle, onJump, controls, actions }) {
+  const isLight = typeof document !== 'undefined' && document.documentElement.classList.contains('light');
   const [wheelZoom, setWheelZoom] = useState(() => { try { return localStorage.getItem('ads-wheel') === 'zoom'; } catch (e) { return false; } });
   const toggleWheel = () => setWheelZoom((v) => { try { localStorage.setItem('ads-wheel', v ? 'scroll' : 'zoom'); } catch (e) { /* без збереження */ } return !v; });
   const box = useRef(null);
@@ -411,10 +412,10 @@ export default function FunnelMap({ query, who, version, tools, bundleId, search
             <div className="card p-8 text-center flex-1 text-slate-400 text-sm">{who ? 'У цього аватара ще нема зв\'язок.' : 'Воронок ще нема. Натисніть «Нова зв\'язка»: аудиторія, обіцянка і шлях.'}</div>
           ) : (
             <div ref={box} className="relative flex-1 rounded-xl overflow-hidden border border-slate-800">
-              <ReactFlow key={`${bundleId || who || 'all'}:${search}:${tools.advice ? 'hints' : 'plain'}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode="dark" onInit={(flow) => openReadable(flow, nodes, box.current)} minZoom={0.03} maxZoom={2} panOnScroll={!wheelZoom} zoomOnScroll={wheelZoom} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}>
-                <Background gap={32} color="#1e293b" />
+              <ReactFlow key={`${bundleId || who || 'all'}:${search}:${tools.advice ? 'hints' : 'plain'}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode={isLight ? 'light' : 'dark'} onInit={(flow) => openReadable(flow, nodes, box.current)} minZoom={0.03} maxZoom={2} panOnScroll={!wheelZoom} zoomOnScroll={wheelZoom} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}>
+                <Background variant="dots" gap={24} size={1.6} color={isLight ? '#cbd5e1' : '#1e293b'} />
                 <Controls showInteractive={false} />
-                <MiniMap pannable zoomable nodeColor={(n) => (n.type === 'sale' ? '#34d399' : n.type === 'lane' ? '#8b5cf6' : '#334155')} maskColor="rgba(2,6,23,.7)" />
+                <MiniMap pannable zoomable nodeColor={(n) => (n.type === 'sale' ? '#34d399' : n.type === 'lane' ? '#8b5cf6' : isLight ? '#cbd5e1' : '#334155')} maskColor={isLight ? 'rgba(241,245,249,.7)' : 'rgba(2,6,23,.7)'} />
               </ReactFlow>
             </div>
           )}
