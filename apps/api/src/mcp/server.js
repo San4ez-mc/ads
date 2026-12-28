@@ -167,7 +167,10 @@ function buildServer() {
 async function handle(req, res) {
   const key = process.env.ADS_MCP_KEY;
   const m = /^Bearer\s+(.+)$/i.exec(req.header('authorization') || '');
-  if (!key || key.length < 32 || !m || !eq(m[1].trim(), key)) return res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Немає доступу' }, id: null });
+  // Другий вхід для власних конекторів Claude (вони не вміють заголовок): секрет у адресі /mcp/<секрет>, окремий ADS_MCP_URL_KEY (можна відкликати).
+  const urlKey = process.env.ADS_MCP_URL_KEY;
+  const byUrl = !!(req.params && req.params.secret && urlKey && urlKey.length >= 32 && eq(req.params.secret, urlKey));
+  if (!key || key.length < 32 || (!byUrl && (!m || !eq(m[1].trim(), key)))) return res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Немає доступу' }, id: null });
   if (req.method !== 'POST') return res.status(405).json({ jsonrpc: '2.0', error: { code: -32000, message: 'Лише POST' }, id: null });
   const server = buildServer();
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });

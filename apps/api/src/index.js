@@ -70,6 +70,7 @@ app.get('/health', asyncHandler(async (req, res) => {
 app.use(authSsoRouter);
 app.use('/api', require('./routes/share').open);
 app.all('/mcp', require('./mcp/server').handle);
+app.all('/mcp/:secret', require('./mcp/server').handle);
 app.use('/api', projects.admin);
 app.use('/api', resolveProject, projects.scoped, connectionsRouter, adsRouter, mapRouter, bundlesRouter, adviceRouter, creativesRouter, actionsRouter, clientsRouter, planRouter, launchesRouter, experimentsRouter, sitesRouter, notesRouter, importsRouter, proposalsRouter, avatarsRouter, productsRouter, boardRouter, reportRouter, linksRouter, require('./routes/share').scoped);
 
