@@ -8,7 +8,7 @@ const PERIODS = [[7, '7 днів'], [14, '14 днів'], [30, '30 днів'], [9
 const range = (days) => { const to = new Date(); const from = new Date(Date.now() - (days - 1) * 86400000); const f = (d) => d.toLocaleDateString('sv-SE'); return { from: f(from), to: f(to) }; };
 const dm = (s) => `${s.slice(8, 10)}.${s.slice(5, 7)}`;
 const today = () => new Date().toLocaleDateString('sv-SE');
-const BAR = '#3987e5'; // один ряд на графік, тож один колір і без легенди
+const BAR = '#8b5cf6'; // один ряд на графік, тож один колір і без легенди
 
 /** Стовпчики по днях. Наведення показує день і значення. */
 function Bars({ title, data, value, format }) {
@@ -27,13 +27,13 @@ function Bars({ title, data, value, format }) {
           <div className="flex items-end gap-[2px] h-24 mt-2 border-b border-slate-700" role="img" aria-label={`${title} по днях, разом ${format(total)}`} onMouseLeave={() => setAt(null)}>
             {data.map((d, i) => (
               <div key={d.date} className="flex-1 h-full flex items-end" onMouseEnter={() => setAt(i)}>
-                <div className="w-full rounded-t" style={{ height: value(d) ? `${Math.max(3, (value(d) / max) * 100)}%` : 0, background: BAR, opacity: at === null || at === i ? 1 : 0.45 }} />
+                <div className="w-full rounded-t-md transition-opacity" style={{ height: value(d) ? `${Math.max(3, (value(d) / max) * 100)}%` : 0, background: BAR, opacity: at === null || at === i ? 1 : 0.45 }} />
               </div>
             ))}
           </div>
           <div className="flex justify-between text-[11px] text-slate-500 mt-1"><span>{dm(data[0].date)}</span><span>найбільше за день: {format(max)}</span><span>{dm(data[data.length - 1].date)}</span></div>
         </>
-      ) : <div className="h-24 mt-2 flex items-center justify-center text-xs text-slate-500">За цей час нічого</div>}
+      ) : <div className="h-24 mt-2 flex flex-col items-center justify-center gap-1 text-xs text-slate-500"><span aria-hidden="true" className="text-xl opacity-60">📊</span>За цей час нічого</div>}
     </figure>
   );
 }
@@ -122,7 +122,7 @@ export default function AnalyticsPage() {
       {error && <div role="alert" className="text-sm text-red-300">{error}</div>}
 
       <div className="grid gap-2 grid-cols-2 md:grid-cols-5">
-        {tiles.map(([label, v, note]) => <div key={label} className="card px-3 py-2"><div className="text-xs text-slate-400">{label}</div><div className="text-xl font-semibold">{v}</div>{note && <div className="text-[11px] text-slate-500">{note}</div>}</div>)}
+        {tiles.map(([label, v, note]) => <div key={label} className="card px-4 py-3 min-h-[84px]"><div className="text-xs text-slate-400">{label}</div><div className="text-2xl font-bold tracking-tight tabular-nums mt-0.5">{v}</div><div className="text-xs text-slate-500 min-h-[1rem]">{note}</div></div>)}
       </div>
 
       {list.length === 0 ? <div className="card p-6 text-center text-sm text-slate-400">Звʼязок ще нема. Створіть першу на «Карті».</div> : (
@@ -138,8 +138,8 @@ export default function AnalyticsPage() {
               <thead><tr className="text-left text-xs text-slate-500">{['Звʼязка', 'Аватар', 'Витрачено', 'Покази', 'Переходи', '% переходів', 'Ціна переходу', 'Продажі', 'Дохід', 'Ціна клієнта'].map((h, i) => <th key={h} className={clsx('font-normal px-3 py-2', i > 1 && 'text-right')}>{h}</th>)}</tr></thead>
               <tbody className="tabular-nums">
                 {list.map((b) => (
-                  <tr key={b.id} className={clsx('border-t border-slate-800 cursor-pointer hover:bg-slate-800/50', picked === b.id && 'bg-brand/10')} onClick={() => setPicked(picked === b.id ? '' : b.id)}>
-                    <td className="px-3 py-1.5"><button type="button" className="text-left" aria-pressed={picked === b.id}>{b.code && <span className="text-slate-500 mr-1">{b.code}</span>}{b.name}</button></td>
+                  <tr key={b.id} className={clsx('border-t border-slate-800 cursor-pointer hover:bg-slate-800/50 h-11', picked === b.id && 'bg-brand/10')} onClick={() => setPicked(picked === b.id ? '' : b.id)}>
+                    <td className="px-3 py-1.5"><button type="button" className="text-left" aria-pressed={picked === b.id}>{b.code && <span className="code-badge mr-2">{b.code}</span>}{b.name}</button></td>
                     <td className="px-3 text-slate-400">{b.avatar || '—'}</td>
                     <td className="px-3 text-right">{fmt.money(b.spend)}</td>
                     <td className="px-3 text-right">{fmt.int(b.impressions)}</td>
