@@ -134,8 +134,8 @@ export default function AnalyticsPage() {
           </div>
 
           <div className="card overflow-x-auto">
-            <table className="w-full text-sm min-w-[860px]">
-              <thead><tr className="text-left text-xs text-slate-500">{['Звʼязка', 'Аватар', 'Витрачено', 'Покази', 'Переходи', '% переходів', 'Ціна переходу', 'Бачить Meta / хаб', 'Продажі', 'Дохід', 'Ціна клієнта'].map((h, i) => <th key={h} className={clsx('font-normal px-3 py-2', i > 1 && 'text-right')}>{h}</th>)}</tr></thead>
+            <table className="w-full text-sm min-w-[860px] tabular-nums">
+              <thead className="bg-slate-800/40"><tr className="text-left text-xs text-slate-400">{['Звʼязка', 'Аватар', 'Витрачено', 'Покази', 'Переходи', '% переходів', 'Ціна переходу', 'Бачить Meta / хаб', 'Продажі', 'Дохід', 'Ціна клієнта'].map((h, i) => <th key={h} className={clsx('font-normal px-3 py-2', i > 1 && 'text-right')}>{h}</th>)}</tr></thead>
               <tbody className="tabular-nums">
                 {list.map((b) => (
                   <tr key={b.id} className={clsx('border-t border-slate-800 cursor-pointer hover:bg-slate-800/50 h-11', picked === b.id && 'bg-brand/10')} onClick={() => setPicked(picked === b.id ? '' : b.id)}>

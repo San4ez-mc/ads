@@ -544,6 +544,7 @@ function KindSwitch({ kind, onPick, lanes }) {
  * Рахується з тих самих даних, що й таблиці нижче; нічого не змінює сам.
  */
 function NowPanel({ data, days, onPick }) {
+  const [showActive, setShowActive] = useState(false);
   const lanes = data.lanes.filter((l) => l.bundle.status !== 'archived');
   const sum = (f) => lanes.reduce((n, l) => n + (Number(f(l)) || 0), 0);
   const spend = sum((l) => l.metrics.spend);
@@ -571,11 +572,12 @@ function NowPanel({ data, days, onPick }) {
   const dots = { red: 'bg-red-400', amber: 'bg-amber-400', green: 'bg-emerald-400', sky: 'bg-sky-400' };
   const label = days === 1 ? 'сьогодні' : `за ${days} дн.`;
   const kpi = [
-    ['Витрачено', fmt.money(spend), limit ? `ліміт $${limit}/день${rate ? ` ≈ ${fmt.money(limit * rate)}` : ''}` : label],
-    ['Переходів', fmt.int(clicks), clicks ? `${fmt.money(spend / clicks)} за перехід` : label],
-    ['Продажів', fmt.int(sales), sales ? `на ${fmt.money(revenue)}` : 'поки жодного'],
-    ['Оголошень крутиться', fmt.int(active), data.limits?.dryRun ? 'режим «проба»' : 'у кабінеті Meta'],
+    ['Витрачено', fmt.money(spend), limit ? `ліміт $${limit}/день${rate ? ` ≈ ${fmt.money(limit * rate)}` : ''}` : label, '/analytics'],
+    ['Переходів', fmt.int(clicks), clicks ? `${fmt.money(spend / clicks)} за перехід` : label, '/analytics'],
+    ['Продажів', fmt.int(sales), sales ? `на ${fmt.money(revenue)}` : 'поки жодного', '/analytics'],
+    ['Оголошень крутиться', fmt.int(active), data.limits?.dryRun ? 'режим «проба»' : 'натисніть, щоб побачити', 'active'],
   ];
+  const activeAds = lanes.flatMap((l) => (l.ads || []).filter((a) => a.effectiveStatus === 'ACTIVE').map((a) => ({ a, l }))).sort((x, y) => y.a.spend - x.a.spend);
   return (
     <section aria-label="Що робити зараз" className="card p-4 space-y-3">
       <div className="flex flex-wrap items-baseline gap-x-3">
@@ -583,14 +585,33 @@ function NowPanel({ data, days, onPick }) {
         <span className="text-xs text-slate-400">цифри {label}, без архіву</span>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {kpi.map(([t, v, s]) => (
-          <div key={t} className="rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2">
-            <div className="text-xs text-slate-400">{t}</div>
-            <div className="text-2xl font-semibold tabular-nums leading-tight">{v}</div>
-            <div className="text-xs text-slate-500">{s}</div>
-          </div>
-        ))}
+        {kpi.map(([t, v, s, to]) => {
+          const cls = 'block w-full text-left rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 hover:border-brand hover:bg-slate-800/60 transition-colors';
+          const inner = (<><div className="text-xs text-slate-400">{t} <span aria-hidden="true">›</span></div><div className="text-2xl font-semibold tabular-nums leading-tight">{v}</div><div className="text-xs text-slate-500">{s}</div></>);
+          return to === 'active'
+            ? <button key={t} type="button" className={clsx(cls, showActive && 'border-brand')} aria-expanded={showActive} onClick={() => setShowActive(!showActive)}>{inner}</button>
+            : <Link key={t} to={to} className={cls}>{inner}</Link>;
+        })}
       </div>
+      {showActive && (
+        <div className="rounded-lg border border-slate-700 divide-y divide-slate-800">
+          {activeAds.length === 0 && <div className="p-3 text-sm text-slate-400">Зараз жодне оголошення не крутиться.</div>}
+          {activeAds.map(({ a, l }) => {
+            const img = a.creative.imageUrl || a.creative.thumbnailUrl;
+            return (
+              <div key={a.externalId} className="flex gap-3 items-center p-2">
+                {img ? <img src={thumb(img, 160)} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-12 h-[60px] object-cover rounded bg-slate-800 shrink-0" /> : <div className="w-12 h-[60px] rounded bg-slate-800 shrink-0" />}
+                <div className="min-w-0 flex-1 text-sm">
+                  <div className="truncate font-medium">{a.creative.title || a.name}</div>
+                  <button type="button" className="text-xs text-brand-light hover:underline" onClick={() => { onPick(l.bundle.id); setTimeout(() => jumpTo(`b-${l.bundle.id}`), 250); }}>{l.bundle.code ? `${l.bundle.code} · ` : ''}{l.bundle.name}</button>
+                </div>
+                <div className="text-xs text-right tabular-nums text-slate-300 shrink-0">{fmt.money(a.spend)}<br />{fmt.int(a.linkClicks)} перех. · {a.sales} прод.</div>
+              </div>
+            );
+          })}
+          <div className="p-2 text-right"><Link to="/ads" className="text-xs text-brand-light hover:underline">Усі оголошення з деталями →</Link></div>
+        </div>
+      )}
       {actions.length ? (
         <ul className="grid gap-2 md:grid-cols-2">
           {actions.slice(0, 4).map((a, i) => (

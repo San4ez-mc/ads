@@ -93,9 +93,33 @@ export default function AdsPage() {
             <h2 className="font-medium">{g.campaign.name}</h2>
             <span className="text-xs text-slate-400">витрачено {fmt.money(g.spend)} · продажів {g.sales} · ціна продажу {fmt.money(g.sales ? g.spend / g.sales : null)}</span>
           </header>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-xs text-slate-400 text-left">
+          <div className="md:hidden divide-y divide-slate-800">
+            {g.ads.map((a) => {
+              const [stLabel, stCls] = STATUS[a.effectiveStatus] || [a.effectiveStatus || '—', 'bg-slate-800 text-slate-300'];
+              const img = a.creative.imageUrl || a.creative.thumbnailUrl;
+              const burn = a.spend >= 300 && !a.sales;
+              return (
+                <div key={a.id} className={clsx('p-3 space-y-2 border-l-4', burn ? 'border-l-red-400' : a.sales ? 'border-l-emerald-400' : 'border-l-transparent')}>
+                  <div className="flex gap-3">
+                    {img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-14 h-[70px] object-cover rounded-md bg-slate-800 shrink-0" /> : <div className="w-14 h-[70px] rounded-md bg-slate-800 shrink-0" />}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium text-sm truncate">{a.name}</div>
+                      <span className={clsx('inline-block mt-1 text-xs px-2 py-0.5 rounded-md', stCls)}>{stLabel}</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 text-center text-xs">
+                    <div><div className="text-slate-500">Витрачено</div><b className="tabular-nums">{fmt.money(a.spend)}</b></div>
+                    <div><div className="text-slate-500">Переходи</div><b className="tabular-nums">{fmt.int(a.linkClicks)}</b></div>
+                    <div><div className="text-slate-500">За перехід</div><b className="tabular-nums">{fmt.money2(a.cpc)}</b></div>
+                    <div><div className="text-slate-500">Продажі</div><b className="tabular-nums">{a.sales}</b></div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm tabular-nums">
+              <thead className="text-xs text-slate-400 text-left bg-slate-800/40">
                 <tr><th className="px-4 py-2 font-normal">Креатив</th><th className="px-3 py-2 font-normal">Стан</th><th className="px-3 py-2 font-normal text-right">Витрачено</th><th className="px-3 py-2 font-normal text-right">Покази</th><th className="px-3 py-2 font-normal text-right">Переходи</th><th className="px-3 py-2 font-normal text-right">Ціна переходу</th><th className="px-3 py-2 font-normal text-right">Продажі</th><th className="px-4 py-2 font-normal text-right">Ціна продажу</th></tr>
               </thead>
               <tbody>
@@ -103,7 +127,7 @@ export default function AdsPage() {
                   const [stLabel, stCls] = STATUS[a.effectiveStatus] || [a.effectiveStatus || '—', 'bg-slate-800 text-slate-300'];
                   const img = a.creative.imageUrl || a.creative.thumbnailUrl;
                   return (
-                    <tr key={a.id} className="border-t border-slate-800 align-top">
+                    <tr key={a.id} className={clsx('border-t border-slate-800 align-top hover:bg-slate-800/40', a.spend >= 300 && !a.sales && 'bg-red-500/5', a.sales > 0 && 'bg-emerald-500/5')}>
                       <td className="px-4 py-3">
                         <div className="flex gap-3 min-w-[280px]">
                           {img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-16 h-20 object-cover rounded-md bg-slate-800 shrink-0" /> : <div className="w-16 h-20 rounded-md bg-slate-800 shrink-0 flex items-center justify-center text-[11px] text-slate-500">без фото</div>}
