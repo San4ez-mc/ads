@@ -10,7 +10,7 @@ const NAV = [
   { to: '/products', label: 'Продукти', page: 'map' },
   { to: '/links', label: 'Посилання', page: 'map' },
   { to: '/creatives', label: 'Креативи', page: 'creatives' },
-  { to: '/history', label: 'Історія', page: 'ads' },
+  { to: '/history', label: 'Журнал гіпотез', page: 'ads' },
   { to: '/sites', label: 'Сайти', page: 'ads' },
   { to: '/ads', label: 'Оголошення', page: 'ads' },
   { to: '/connections', label: 'Підключення', page: 'connections' },

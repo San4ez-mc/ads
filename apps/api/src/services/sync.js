@@ -86,7 +86,9 @@ async function saveInsights(conn, rows) {
     // Статус «тест», дата старту й записи про запуски в «Історії» — автоматично за витратами. Збій тут не ламає синхронізацію.
     let lifecycle = null;
     try { lifecycle = await require('../lib/lifecycle').syncBundleLifecycle(conn.projectId); } catch (e) { lifecycle = { error: String(e.message).slice(0, 200) }; }
-    return { rows: rows.length, saved, unknownAds: unknown, spend: Math.round(spend * 100) / 100, lifecycle };
+    let stopRules = null;
+    try { stopRules = await require('../lib/stopRules').checkProject(conn.projectId); } catch (e) { stopRules = { error: String(e.message).slice(0, 200) }; }
+    return { rows: rows.length, saved, unknownAds: unknown, spend: Math.round(spend * 100) / 100, lifecycle, stopRules };
 }
 
 async function syncSiteEvents(conn) {

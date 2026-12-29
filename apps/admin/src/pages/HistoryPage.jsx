@@ -135,7 +135,10 @@ export default function HistoryPage() {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-lg font-medium">Історія тестів</h1>
+        <div>
+          <h1 className="text-lg font-medium">Журнал гіпотез</h1>
+          <p className="text-xs text-slate-400">Кожен тест воронки: яку гіпотезу перевіряли, на яких цифрах і що з цього дізнались. Це не журнал дій у кабінеті.</p>
+        </div>
         <div className="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-1" role="group" aria-label="Які тести показати">{FILTERS.map(([k, label]) => <button key={k} aria-pressed={filter === k} className={clsx('btn !py-1', filter === k ? 'bg-brand/20 text-brand-light' : 'text-slate-300 hover:bg-slate-800')} onClick={() => setFilter(k)}>{label}</button>)}</div>
         {canEdit && !form && <button className="btn-primary ml-auto" onClick={() => setForm({ ...empty, code: nextCode() })}>Новий варіант</button>}
       </div>
