@@ -83,7 +83,10 @@ async function saveInsights(conn, rows) {
       await db.insightDaily.upsert({ where: { adId_date: { adId, date: day(r.date) } }, update: data, create: { ...data, adId, date: day(r.date) } });
       saved += 1; spend += r.spend;
     }
-    return { rows: rows.length, saved, unknownAds: unknown, spend: Math.round(spend * 100) / 100 };
+    // Статус «тест», дата старту й записи про запуски в «Історії» — автоматично за витратами. Збій тут не ламає синхронізацію.
+    let lifecycle = null;
+    try { lifecycle = await require('../lib/lifecycle').syncBundleLifecycle(conn.projectId); } catch (e) { lifecycle = { error: String(e.message).slice(0, 200) }; }
+    return { rows: rows.length, saved, unknownAds: unknown, spend: Math.round(spend * 100) / 100, lifecycle };
 }
 
 async function syncSiteEvents(conn) {

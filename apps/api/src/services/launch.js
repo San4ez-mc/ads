@@ -158,6 +158,8 @@ async function check(project, launch, { actor = 'user:' } = {}) {
   const bundle = await db.bundle.findFirst({ where: { id: spec.bundleId, projectId: project.id } });
   if (!bundle) reasons.push('Зв\'язку не знайдено');
   else if (!bundle.code) reasons.push('У зв\'язки нема коду: задайте його в «Зв\'язках», інакше цифри не привʼяжуться');
+  // Мітки: без аватара в посиланні (av) відвідувач не зв'яжеться з аватаром. Для сайту av додається автоматично; для бота — через оголошення (ad_id).
+  if (bundle && !bundle.audienceId) reasons.push('(Мітки) У зв\'язки не вказано аватар: у посилання не потрапить мітка av. Оберіть аватар у зв\'язці, потім запускайте');
 
   const creatives = []; let origins = [];
   try {
@@ -218,6 +220,8 @@ function adLink(spec, bundle, creative, ids) {
   const set = (k, v) => { if (v && !u.searchParams.has(k)) u.searchParams.set(k, v); };
   set('utm_source', 'meta'); set('utm_medium', 'paid_social'); set('utm_campaign', bundle.code); set('utm_content', `n${creative.number}`);
   set('campaign_id', ids.campaign); set('adset_id', ids.adSet); set('ad_id', ids.ad);
+  // Аватар: хаб читає av (або utm_term), щоб зв'язати відвідувача з аватаром, а не лише з оголошенням.
+  set('av', bundle.audienceId); set('utm_term', bundle.audienceId);
   return u.toString();
 }
 

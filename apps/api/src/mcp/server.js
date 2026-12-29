@@ -42,6 +42,23 @@ async function call(method, path, { project, query, body } = {}) {
 }
 
 const text = (data) => { let s = typeof data === 'string' ? data : JSON.stringify(data, null, 1); if (s.length > MAX_CHARS) s = `${s.slice(0, MAX_CHARS)}\n…обрізано (${s.length} знаків). Звузьте запит: query або period.`; return { content: [{ type: 'text', text: s }] }; };
+/** Відповідь без обрізання: `at` (шлях через крапку, напр. bundles або lanes.0.ads), `pick` (які поля лишити в елементах),
+ *  `limit`/`offset` (сторінки масиву). Без них великі відповіді не обрізаються, а повертається план: які поля і скільки в них елементів. */
+function shape(data, { at, pick, limit, offset } = {}) {
+  let cur = data;
+  for (const k of String(at || '').split('.').filter(Boolean)) { if (cur === null || typeof cur !== 'object' || !(k in cur)) throw new Error(`У відповіді нема «${k}». Викличте без at, щоб побачити поля`); cur = cur[k]; }
+  const keep = (x) => (pick && x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(String(pick).split(',').map((s) => s.trim()).filter(Boolean).map((k) => [k, x[k]])) : x);
+  if (Array.isArray(cur)) {
+    const o = Math.max(0, Number(offset) || 0); const n = Math.min(500, Math.max(1, Number(limit) || (pick ? 200 : 100)));
+    return { total: cur.length, offset: o, limit: n, next: o + n < cur.length ? o + n : null, items: cur.slice(o, o + n).map(keep) };
+  }
+  if (JSON.stringify(cur).length <= MAX_CHARS) return pick ? keep(cur) : cur;
+  if (cur && typeof cur === 'object') {
+    return { note: 'Відповідь завелика. Візьміть потрібну частину: параметр at (напр. один із ключів нижче), limit, offset, pick (поля через кому).',
+      keys: Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, Array.isArray(v) ? `список, ${v.length} елементів` : v && typeof v === 'object' ? `об'єкт, ключів ${Object.keys(v).length}` : v])) };
+  }
+  return cur;
+}
 const fail = (e) => ({ isError: true, content: [{ type: 'text', text: `Помилка: ${e.message}` }] });
 
 const base = {
@@ -50,6 +67,10 @@ const base = {
   id2: z.string().optional().describe('Другий номер у шляху (наприклад, продаж клієнта)'),
   query: z.record(z.string(), z.string()).optional().describe('Параметри адреси, наприклад {from:"2026-12-01",to:"2026-12-24",kind:"..."}'),
   body: z.record(z.string(), z.any()).optional().describe('Тіло запиту (поля, як у відповідній формі адмінки)'),
+  at: z.string().optional().describe('Лише для великих відповідей: частина відповіді за шляхом через крапку (напр. bundles). Без at завелика відповідь повертає перелік полів'),
+  limit: z.coerce.number().optional().describe('Скільки елементів списку повернути (за замовчуванням 100, до 500)'),
+  offset: z.coerce.number().optional().describe('З якого елемента списку починати (сторінки: next з попередньої відповіді)'),
+  pick: z.string().optional().describe('Які поля лишити в кожному елементі, через кому (напр. id,code,name,spend)'),
 };
 
 // [назва, опис, метод, шлях]
@@ -139,25 +160,27 @@ function buildServer() {
     } catch (e) { return fail(e); }
   });
   for (const [name, description, method, tpl] of TOOLS) {
-    server.registerTool(name, { description, inputSchema: base }, async ({ project, id, id2, query, body }) => {
+    server.registerTool(name, { description, inputSchema: base }, async ({ project, id, id2, query, body, at, limit, offset, pick }) => {
       try {
         let path = tpl;
         if (path.includes(':id') && !id) throw new Error('Потрібен id');
         if (path.includes(':id2') && !id2) throw new Error('Потрібен id2');
         path = path.replace(':id2', encodeURIComponent(id2 || '')).replace(':id', encodeURIComponent(id || ''));
         if (mcpDenied(method, path)) throw new Error('Заборонено для MCP');
-        return text(await call(method, path, { project, query, body: method === 'GET' ? undefined : (body || {}) }));
+        const out = await call(method, path, { project, query, body: method === 'GET' ? undefined : (body || {}) });
+        return text(method === 'GET' ? shape(out, { at, pick, limit, offset }) : out);
       } catch (e) { return fail(e); }
     });
   }
   server.registerTool('ads_api', {
     description: 'Запасний вихід: будь-який інший шлях API Ads (без /api). Заборонено: /actions, /connections, зміни /project, запуск і зміни /launches. Для всього іншого краще іменовані інструменти',
-    inputSchema: { project: base.project, method: z.enum(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']), path: z.string().describe('Наприклад /board'), query: base.query, body: base.body },
-  }, async ({ project, method, path, query, body }) => {
+    inputSchema: { project: base.project, method: z.enum(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']), path: z.string().describe('Наприклад /board'), query: base.query, body: base.body, at: base.at, limit: base.limit, offset: base.offset, pick: base.pick },
+  }, async ({ project, method, path, query, body, at, limit, offset, pick }) => {
     try {
       if (!path.startsWith('/') || path.includes('..') || path.includes('?')) throw new Error('Шлях має починатися з / і без ? та ..');
       if (mcpDenied(method, path)) throw new Error('Заборонено для MCP');
-      return text(await call(method, path, { project, query, body }));
+      const out = await call(method, path, { project, query, body });
+      return text(method === 'GET' ? shape(out, { at, pick, limit, offset }) : out);
     } catch (e) { return fail(e); }
   });
   return server;
