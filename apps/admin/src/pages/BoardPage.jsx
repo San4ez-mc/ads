@@ -539,6 +539,74 @@ function KindSwitch({ kind, onPick, lanes }) {
   );
 }
 
+/**
+ * «Що робити зараз»: стан одним поглядом, ключові цифри і до 4 дій, які випливають із цифр.
+ * Рахується з тих самих даних, що й таблиці нижче; нічого не змінює сам.
+ */
+function NowPanel({ data, days, onPick }) {
+  const lanes = data.lanes.filter((l) => l.bundle.status !== 'archived');
+  const sum = (f) => lanes.reduce((n, l) => n + (Number(f(l)) || 0), 0);
+  const spend = sum((l) => l.metrics.spend);
+  const clicks = sum((l) => l.metrics.linkClicks);
+  const sales = sum((l) => l.metrics.sales);
+  const revenue = sum((l) => l.metrics.revenue);
+  const active = sum((l) => (l.ads || []).filter((a) => a.effectiveStatus === 'ACTIVE').length);
+  const limit = data.limits?.dailyLimitUsd;
+  const rate = data.limits?.usdRate || 0;
+  const actions = [];
+  // 1) Крутяться гроші без жодного продажу: найдорожчі зв'язки
+  lanes.filter((l) => l.metrics.hasAds && l.metrics.sales === 0 && l.metrics.spend >= 300 && (l.ads || []).some((a) => a.effectiveStatus === 'ACTIVE'))
+    .sort((a, b) => b.metrics.spend - a.metrics.spend).slice(0, 2)
+    .forEach((l) => actions.push({ tone: 'red', id: l.bundle.id, title: `${l.bundle.code ? l.bundle.code + ' · ' : ''}${l.bundle.name}: ${fmt.money(l.metrics.spend)} витрачено, продажів нема`, hint: 'Подивіться, на якому кроці люди відпадають, і вирішіть: правити чи зупиняти.' }));
+  // 2) Без аватара — незрозуміло, для кого
+  const noAvatar = lanes.filter((l) => !l.bundle.audience?.id);
+  if (noAvatar.length) actions.push({ tone: 'amber', id: noAvatar[0].bundle.id, title: `Зв'язок без аватара: ${noAvatar.length}`, hint: 'Оберіть, для якої людини зв\'язка, інакше не зрозуміло, кому говоримо.' });
+  // 3) Є продажі: працює, масштабувати
+  lanes.filter((l) => l.metrics.sales > 0).sort((a, b) => b.metrics.sales - a.metrics.sales).slice(0, 1)
+    .forEach((l) => actions.push({ tone: 'green', id: l.bundle.id, title: `${l.bundle.code ? l.bundle.code + ' · ' : ''}${l.bundle.name}: продажів ${l.metrics.sales}`, hint: 'Єдина зв\'язка з продажами. Перевірте ціну клієнта і лише потім думайте про бюджет.' }));
+  // 4) Креативи готові, реклами нема
+  const ready = lanes.filter((l) => !l.metrics.hasAds && (l.creatives || []).length);
+  if (ready.length) actions.push({ tone: 'sky', id: ready[0].bundle.id, title: `Креативи готові, реклама ще не запущена: ${ready.length}`, hint: 'Запуск лише після перевірки зв\'язки і вашого «так».' });
+  const tones = { red: 'border-red-500/60 bg-red-500/10', amber: 'border-amber-500/60 bg-amber-500/10', green: 'border-emerald-500/60 bg-emerald-500/10', sky: 'border-sky-500/60 bg-sky-500/10' };
+  const dots = { red: 'bg-red-400', amber: 'bg-amber-400', green: 'bg-emerald-400', sky: 'bg-sky-400' };
+  const label = days === 1 ? 'сьогодні' : `за ${days} дн.`;
+  const kpi = [
+    ['Витрачено', fmt.money(spend), limit ? `ліміт $${limit}/день${rate ? ` ≈ ${fmt.money(limit * rate)}` : ''}` : label],
+    ['Переходів', fmt.int(clicks), clicks ? `${fmt.money(spend / clicks)} за перехід` : label],
+    ['Продажів', fmt.int(sales), sales ? `на ${fmt.money(revenue)}` : 'поки жодного'],
+    ['Оголошень крутиться', fmt.int(active), data.limits?.dryRun ? 'режим «проба»' : 'у кабінеті Meta'],
+  ];
+  return (
+    <section aria-label="Що робити зараз" className="card p-4 space-y-3">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h2 className="text-lg font-semibold">Що робити зараз</h2>
+        <span className="text-xs text-slate-400">цифри {label}, без архіву</span>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {kpi.map(([t, v, s]) => (
+          <div key={t} className="rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2">
+            <div className="text-xs text-slate-400">{t}</div>
+            <div className="text-2xl font-semibold tabular-nums leading-tight">{v}</div>
+            <div className="text-xs text-slate-500">{s}</div>
+          </div>
+        ))}
+      </div>
+      {actions.length ? (
+        <ul className="grid gap-2 md:grid-cols-2">
+          {actions.slice(0, 4).map((a, i) => (
+            <li key={i}>
+              <button type="button" onClick={() => { onPick(a.id); setTimeout(() => jumpTo(`b-${a.id}`), 250); }} className={clsx('w-full text-left rounded-lg border-l-4 border px-3 py-2 hover:brightness-110', tones[a.tone])}>
+                <div className="flex items-center gap-2 text-sm font-medium"><span className={clsx('w-2 h-2 rounded-full shrink-0', dots[a.tone])} />{a.title}</div>
+                <div className="text-xs text-slate-400 mt-0.5">{a.hint}</div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <div className="text-sm text-slate-400">Термінового нічого немає: цифри в нормі або даних ще замало.</div>}
+    </section>
+  );
+}
+
 export default function BoardPage() {
   const can = useAuthStore((s) => s.can);
   const rights = { edit: can('bundles'), approve: can('approve') };
@@ -606,6 +674,7 @@ export default function BoardPage() {
       {syncMsg && <div role="status" className="text-sm text-slate-300">{syncMsg}</div>}
       {error && <div role="alert" className="text-sm text-red-300">{error}</div>}
       {data.contentError && <div className="text-sm text-amber-200">Контент-платформа не відповідає: {data.contentError}</div>}
+      <NowPanel data={data} days={days} onPick={pickOnMap} />
 
       <FunnelMap query={mapQuery} who="" version={version} tools={tools} bundleId={bundleId} search={search} side={showTree ? <BundleTree lanes={data.lanes} selected={bundleId} onSelect={pickOnMap} search={search} onSearch={setSearch} onHide={toggleTree} /> : null} onJump={(id) => { setFocusId(id); setTimeout(() => jumpTo(`b-${id}`), 200); }}
         onEditBundle={(id) => { const l = data.lanes.find((x) => x.bundle.id === id); if (l) editBundle(l.bundle); }}
