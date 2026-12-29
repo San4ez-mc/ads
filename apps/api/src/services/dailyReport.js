@@ -39,7 +39,7 @@ async function buildReport(project, date = localDate(new Date(), project.timezon
     db.bundle.findMany({ where: { projectId: project.id, status: { not: 'archived' } }, orderBy: { createdAt: 'asc' } }),
   ]);
   const tomorrow = addDays(date, 1);
-  const out = { project: project.name, date, tomorrow, hypothesesToday: [], hypothesesPlanned: [], working: [], totals: sumRows(todayRows) };
+  const out = { project: project.name, date, tomorrow, hypothesesToday: [], hypothesesPlanned: [], working: [], paused: [], totals: sumRows(todayRows) };
   out.totals = { spend: round2(out.totals.spend), sales: out.totals.sales, revenue: round2(out.totals.revenue), linkClicks: out.totals.linkClicks };
 
   for (const b of bundles) {
@@ -57,7 +57,9 @@ async function buildReport(project, date = localDate(new Date(), project.timezon
     }
     if (b.status === 'draft' && planned === tomorrow) { out.hypothesesPlanned.push({ ...base, startNote: 'старт завтра' }); continue; }
     if (b.status === 'draft' && planned && planned <= date && td.spend === 0) { out.hypothesesPlanned.push({ ...base, startNote: 'мала стартувати, ще не запущена' }); continue; }
-    if (b.status === 'test' || td.spend > 0) {
+    // Лише ті, що справді витрачали сьогодні: зупинені зв'язки зі старим статусом «тест» (Q1, E1…) не засмічують звіт.
+    if (b.status === 'test' && td.spend === 0) { out.paused.push(`${b.code || b.name}`); continue; }
+    if (td.spend > 0) {
       const g = goalState(targets, total);
       const results = `сьогодні: витрачено ${uah(td.spend)}, переходів ${td.linkClicks}, продажів ${td.sales}; усього: витрачено ${uah(total.spend)}, переходів ${total.linkClicks}, продажів ${total.sales}${targets.length ? `. По цілях: ${targets.map((t) => `${t.label.toLowerCase()} ${t.current ?? 'нема даних'}${t.unit ? ` ${t.unit}` : ''} із ${t.value} (${STATE_WORD[t.state] || t.state})`).join('; ')}` : ''}`;
       const stopRule = b.stopRule?.text ? ` Правило зупинки: ${b.stopRule.text}` : '';
@@ -77,6 +79,7 @@ function formatText(r) {
   if (!r.hypothesesPlanned.length) L.push('Нових гіпотез на завтра не заплановано.');
   r.hypothesesPlanned.forEach((h, i) => { L.push(`${i + 1}. ${h.code ? `${h.code} · ` : ''}${h.name} (${h.startNote})`, `Ціль: ${h.goal}`, ''); });
   if (r.working.length) { L.push('РОБОЧІ ВОРОНКИ'); r.working.forEach((w) => L.push(`${w.code ? `${w.code} · ` : ''}${w.name}: ${w.line}`)); L.push(''); }
+  if (r.paused && r.paused.length) { L.push(`НА ПАУЗІ (сьогодні без витрат): ${r.paused.join(', ')}`); L.push(''); }
   L.push(`РАЗОМ ЗА ДЕНЬ: витрачено ${uah(r.totals.spend)}, переходів ${r.totals.linkClicks}, продажів ${r.totals.sales}.`);
   return L.join('\n').slice(0, 3900);
 }
@@ -110,6 +113,8 @@ async function tick() {
       if (done) continue;
       try {
         const r = await buildReport(p, date);
+        // Порожній звіт (нічого не крутилось, нічого не заплановано) не шлемо: так KIRO без реклами не засмічує Telegram.
+        if (!r.hypothesesToday.length && !r.hypothesesPlanned.length && !r.working.length && !r.totals.spend) continue;
         const via = await sendReport(r);
         await logAction(p.id, 'system', 'daily_report', { target: date, after: { via, hypotheses: r.hypothesesToday.length, planned: r.hypothesesPlanned.length } });
       } catch (e) { await logAction(p.id, 'system', 'daily_report', { target: date, reason: String(e.message).slice(0, 300), status: 'failed' }); logger.warn(`[report] ${e.message}`); }
