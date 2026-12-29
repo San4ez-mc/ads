@@ -35,7 +35,20 @@ router.post('/import/meta', asyncHandler(async (req, res) => {
     for (const [k, v] of Object.entries(r.actions || {})) actions[k] = num(v, `actions.${k}`);
     return { adExternalId: String(r.adExternalId), date: r.date, spend: num(r.spend, 'spend'), currency: String(r.currency || conn.config?.check?.currency || 'UAH'), impressions: Math.round(num(r.impressions, 'impressions')), reach: Math.round(num(r.reach, 'reach')), clicks: Math.round(num(r.clicks, 'clicks')), linkClicks: Math.round(num(r.linkClicks, 'linkClicks')), frequency: r.frequency ? num(r.frequency, 'frequency') : null, actions };
   });
-  if (!s.campaigns.length && !rows.length) throw new ValidationError('Нема що передавати');
+  // Кампанії, що вже належать іншому проєкту (напр. KIRO), у цей проєкт не повертаються: структура й цифри лишаються там, де власник їх розмістив.
+  const owned = await db.campaign.findMany({ where: { projectId: { not: req.project.id }, externalId: { in: s.campaigns.map((c) => String(c.externalId)) } }, select: { externalId: true } });
+  if (owned.length) {
+    const skip = new Set(owned.map((c) => c.externalId));
+    s.campaigns = s.campaigns.filter((c) => !skip.has(String(c.externalId)));
+    s.adSets = s.adSets.filter((c) => !skip.has(String(c.campaignExternalId)));
+    const gone = new Set(s.ads.filter((c) => skip.has(String(c.campaignExternalId))).map((c) => String(c.externalId)));
+    s.ads = s.ads.filter((c) => !skip.has(String(c.campaignExternalId)));
+    for (let i = rows.length - 1; i >= 0; i -= 1) if (gone.has(rows[i].adExternalId)) rows.splice(i, 1);
+  }
+  if (!s.campaigns.length && !s.ads.length && !rows.length) {
+    if (owned.length) return res.json({ ok: true, data: { skippedOtherProject: owned.length } });
+    throw new ValidationError('Нема що передавати');
+  }
   const result = await withRun(req.project.id, conn.id, 'meta_import', async () => {
     const structure = await saveStructure(conn, s);
     const insights = await saveInsights(conn, rows);
