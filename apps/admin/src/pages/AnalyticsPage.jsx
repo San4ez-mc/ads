@@ -8,7 +8,7 @@ const PERIODS = [[7, '7 днів'], [14, '14 днів'], [30, '30 днів'], [9
 const range = (days) => { const to = new Date(); const from = new Date(Date.now() - (days - 1) * 86400000); const f = (d) => d.toLocaleDateString('sv-SE'); return { from: f(from), to: f(to) }; };
 const dm = (s) => `${s.slice(8, 10)}.${s.slice(5, 7)}`;
 const today = () => new Date().toLocaleDateString('sv-SE');
-const BAR = '#7C5CFF'; // один ряд на графік, тож один колір і без легенди
+const BAR = '#6D4AF0'; // один ряд на графік, тож один колір і без легенди
 
 /** Стовпчики по днях. Наведення показує день і значення. */
 function Bars({ title, data, value, format }) {
