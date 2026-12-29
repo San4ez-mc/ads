@@ -24,7 +24,7 @@ const WHO = {
   owner: ['Ви', 'border-amber-500 bg-amber-950/30'],
 };
 const SEV = { high: ['важливо', 'text-red-300'], mid: ['варто', 'text-amber-300'] };
-const MOOD = { good: '🙂', neutral: '😐', bad: '😠' };
+const MOOD = { good: 'добре', neutral: 'нейтрально', bad: 'погано' };
 const PROPOSAL = { new: 'нова', accepted: 'беремо', done: 'зроблено', rejected: 'відхилено' };
 const PERIODS = [[1, 'Сьогодні'], [7, '7 днів'], [14, '14 днів'], [30, '30 днів'], [90, '90 днів']];
 const range = (days) => { const to = new Date(); const from = new Date(Date.now() - (days - 1) * 86400000); const f = (d) => d.toLocaleDateString('sv-SE'); return { from: f(from), to: f(to) }; };
@@ -36,7 +36,7 @@ function Clamp({ text, lines = 4 }) {
   return (
     <>
       <div className={clsx('whitespace-pre-wrap break-words', !open && long && 'line-clamp-4')}>{text}</div>
-      {long && <button type="button" className="text-[11px] text-slate-400 hover:underline" onClick={() => setOpen(!open)}>{open ? 'Згорнути' : 'Читати далі'}</button>}
+      {long && <button type="button" className="text-xs text-slate-400 hover:underline" onClick={() => setOpen(!open)}>{open ? 'Згорнути' : 'Читати далі'}</button>}
     </>
   );
 }
@@ -45,10 +45,10 @@ function Comment({ c, canEdit, reload, onAction }) {
   const [label, cls] = WHO[c.who];
   const [error, setError] = useState('');
   const run = async (fn) => { try { await fn(); await reload(); } catch (e) { setError(e.message); } };
-  const link = 'text-[11px] text-slate-400 hover:text-slate-100 hover:underline';
+  const link = 'text-xs text-slate-400 hover:text-slate-100 hover:underline';
   return (
-    <li className={clsx('rounded-md border-l-[3px] px-2 py-1.5 text-[13px] leading-snug', cls, (c.done || c.status === 'done') && 'opacity-55')}>
-      <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mb-0.5">
+    <li className={clsx('rounded-md border-l-[3px] px-2 py-1.5 text-sm leading-snug', cls, (c.done || c.status === 'done') && 'opacity-55')}>
+      <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-0.5">
         {c.who === 'avatar' && <Face avatar={{ name: c.name, photoUrl: c.photoUrl }} size={18} />}
         <span className="text-slate-200">{c.who === 'avatar' ? c.name : label}</span>
         {c.who === 'avatar' && !c.advice && <span title={c.emotion || ''}>{MOOD[c.mood] || ''} {c.emotion}</span>}
@@ -57,7 +57,7 @@ function Comment({ c, canEdit, reload, onAction }) {
         {c.kind === 'proposal' && <span>пропозиція · {PROPOSAL[c.status]}</span>}
         <span className="ml-auto">{shortDate(c.date)}</span>
       </div>
-      {c.who === 'avatar' && !c.advice && c.stepTitle && <div className="text-[11px] text-slate-500 truncate" title={c.stepTitle}>{c.stepTitle}</div>}
+      {c.who === 'avatar' && !c.advice && c.stepTitle && <div className="text-xs text-slate-500 truncate" title={c.stepTitle}>{c.stepTitle}</div>}
       {c.title && <div className="font-medium">{c.title}</div>}
       <Clamp text={c.text} />
       {c.objection && <div className="text-rose-200 mt-0.5">Заперечує: {c.objection}</div>}
@@ -73,7 +73,7 @@ function Comment({ c, canEdit, reload, onAction }) {
         </div>
       )}
       {onAction}
-      {error && <div className="text-red-300 text-[11px]">{error}</div>}
+      {error && <div className="text-red-300 text-xs">{error}</div>}
     </li>
   );
 }
@@ -85,7 +85,7 @@ function CopyLink({ bundleId }) {
     try { const { url } = await api.bundleShare(bundleId); await navigator.clipboard.writeText(url); setMsg('Скопійовано'); } catch (e) { setMsg('Не вдалося'); }
     setTimeout(() => setMsg(''), 2000);
   };
-  return <button type="button" className="btn-ghost !py-1 text-xs" title="Посилання саме на цю зв'язку" onClick={copy}>{msg || '🔗 Посилання'}</button>;
+  return <button type="button" className="btn-ghost !py-1 text-xs" title="Посилання саме на цю зв'язку" onClick={copy}>{msg || 'Посилання'}</button>;
 }
 
 function AddComment({ bundleId, column, reload }) {
@@ -100,8 +100,8 @@ function AddComment({ bundleId, column, reload }) {
   if (!open) return <button type="button" className="text-xs text-amber-200 hover:underline" onClick={() => setOpen(true)}>+ Мій коментар</button>;
   return (
     <form onSubmit={save} noValidate className="space-y-1">
-      <textarea autoFocus rows={3} aria-label="Мій коментар" className="inp !text-[13px]" value={text} onChange={(e) => { setText(e.target.value); setError(''); }} />
-      {error && <div className="text-red-300 text-[11px]">{error}</div>}
+      <textarea autoFocus rows={3} aria-label="Мій коментар" className="inp !text-sm" value={text} onChange={(e) => { setText(e.target.value); setError(''); }} />
+      {error && <div className="text-red-300 text-xs">{error}</div>}
       <div className="flex gap-2"><button className="btn-primary !py-1 text-xs">Додати</button><button type="button" className="btn-ghost !py-1 text-xs" onClick={() => setOpen(false)}>Скасувати</button></div>
     </form>
   );
@@ -146,7 +146,7 @@ function AdCell({ lane, canApprove, canEdit, onEditAd, onEditBundle }) {
       })}
       {!lane.ads.length && (planned.length ? (
         <>
-          <div className="flex flex-wrap gap-1">{planned.map((c) => (c.mediaUrl && c.mediaType === 'image' ? <img key={c.id} src={thumb(c.mediaUrl, 160)} alt={c.hook || ''} title={c.hook || ''} loading="lazy" referrerPolicy="no-referrer" className="w-14 h-[70px] object-cover rounded bg-slate-800" /> : <div key={c.id} title={c.hook || ''} className="w-14 h-[70px] rounded bg-slate-800 text-[10px] p-1 overflow-hidden">№{c.number}</div>))}</div>
+          <div className="flex flex-wrap gap-1">{planned.map((c) => (c.mediaUrl && c.mediaType === 'image' ? <img key={c.id} src={thumb(c.mediaUrl, 160)} alt={c.hook || ''} title={c.hook || ''} loading="lazy" referrerPolicy="no-referrer" className="w-14 h-[70px] object-cover rounded bg-slate-800" /> : <div key={c.id} title={c.hook || ''} className="w-14 h-[70px] rounded bg-slate-800 text-xs p-1 overflow-hidden">№{c.number}</div>))}</div>
           <div className="text-xs text-slate-400">Креативи готові, в рекламі ще не запущені.</div>
         </>
       ) : <div className="text-xs text-slate-400">Креативів ще нема.</div>)}
@@ -189,7 +189,7 @@ function StepsCell({ col, worst }) {
         if (s.people) prev = s.people;
         const bad = worst === `${col.key}:${s.key}`;
         return (
-          <div key={s.key} className={clsx('flex gap-2 items-baseline text-[13px]', bad && 'text-red-300')}>
+          <div key={s.key} className={clsx('flex gap-2 items-baseline text-sm', bad && 'text-red-300')}>
             <span className="truncate flex-1" title={s.title}>{s.title}</span>
             <b className="tabular-nums text-base">{s.people === null ? '—' : fmt.int(s.people)}</b>
             <span className={clsx('w-10 text-right text-xs tabular-nums', !bad && 'text-slate-500')}>{pct === null ? '' : `${pct}%`}</span>
@@ -272,8 +272,8 @@ function Person({ avatar, bundleId, canEdit, walking, onEdit, onChanged }) {
         <Face avatar={avatar} size={44} />
         <div className="min-w-[220px] flex-1">
           <div className="font-semibold">{avatar.name}</div>
-          {avatar.profile?.niche && <div className="text-[13px] text-slate-300 line-clamp-1">{[avatar.profile.niche, avatar.profile.team, avatar.profile.ownerRole].filter(Boolean).join(' · ')}</div>}
-          {!open && <div className="text-[13px] text-slate-400 line-clamp-2">{short}</div>}
+          {avatar.profile?.niche && <div className="text-sm text-slate-300 line-clamp-1">{[avatar.profile.niche, avatar.profile.team, avatar.profile.ownerRole].filter(Boolean).join(' · ')}</div>}
+          {!open && <div className="text-sm text-slate-400 line-clamp-2">{short}</div>}
           {error && <div role="alert" className="text-xs text-red-300">{error}</div>}
         </div>
         <button type="button" className="btn-ghost !py-1 text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Сховати опис' : 'Весь опис'}</button>
@@ -325,7 +325,7 @@ function Lane({ lane, avatar, target, rights, reload, onEditAvatar, onEditBundle
 
       {(lane.walk.error || lane.walk.warnings.length > 0) && <div className="px-4 py-1.5 text-xs text-amber-200 border-t border-slate-800">{[lane.walk.error, ...lane.walk.warnings].filter(Boolean).join(' ')}</div>}
       {stories.map((s) => (
-        <div key={s.avatarId} className={clsx('mx-4 mb-3 rounded-lg border px-3 py-2 text-[13px] leading-relaxed', s.wouldPay ? 'border-emerald-800 bg-emerald-950/30' : 'border-rose-800 bg-rose-950/30')}>
+        <div key={s.avatarId} className={clsx('mx-4 mb-3 rounded-lg border px-3 py-2 text-sm leading-relaxed', s.wouldPay ? 'border-emerald-800 bg-emerald-950/30' : 'border-rose-800 bg-rose-950/30')}>
           <div className={clsx('font-semibold text-sm', s.wouldPay ? 'text-emerald-300' : 'text-rose-300')}>
             {s.wouldPay ? 'Аватар заплатив(ла) б' : `Аватар не заплатив(ла) б${s.leftAt ? `, пішов(ла) на кроці «${s.leftAt}»` : ''}`}
             <span className="ml-2 font-normal text-xs text-slate-400">{s.name}, {shortDate(s.date)}</span>
@@ -453,7 +453,7 @@ function Groups({ lanes, selected, focusId, search, avatars, rights, reload, ref
                               <button type="button" aria-expanded={bOpen} className="flex items-center gap-2 text-left min-w-[240px] flex-1" onClick={() => toggle(bk)}>
                                 <span className="text-slate-500">{bOpen ? '▾' : '▸'}</span>
                                 <span className="font-medium">{b.code && <b className="text-slate-400">{b.code} · </b>}{b.name}</span>
-                                <span className={clsx('text-[11px] px-1.5 py-0.5 rounded', st[1])}>{st[0]}</span>
+                                <span className={clsx('text-xs px-1.5 py-0.5 rounded', st[1])}>{st[0]}</span>
                               </button>
                               <Stats className="text-xs text-slate-300" s={{ spend: l.metrics.spend, sales: l.metrics.sales, active: act }} />
                               {rights.edit && (

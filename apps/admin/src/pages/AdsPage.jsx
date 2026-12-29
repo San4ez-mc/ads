@@ -130,7 +130,7 @@ export default function AdsPage() {
                     <tr key={a.id} className={clsx('border-t border-slate-800 align-top hover:bg-slate-800/40', a.spend >= 300 && !a.sales && 'bg-red-500/5', a.sales > 0 && 'bg-emerald-500/5')}>
                       <td className="px-4 py-3">
                         <div className="flex gap-3 min-w-[280px]">
-                          {img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-16 h-20 object-cover rounded-md bg-slate-800 shrink-0" /> : <div className="w-16 h-20 rounded-md bg-slate-800 shrink-0 flex items-center justify-center text-[11px] text-slate-500">без фото</div>}
+                          {img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-16 h-20 object-cover rounded-md bg-slate-800 shrink-0" /> : <div className="w-16 h-20 rounded-md bg-slate-800 shrink-0 flex items-center justify-center text-xs text-slate-500">без фото</div>}
                           <div className="min-w-0">
                             <div className="font-medium truncate max-w-[340px]">{a.name}</div>
                             <div className="text-xs text-slate-400 line-clamp-2 max-w-[340px]">{a.creative.body || a.creative.title || '—'}</div>

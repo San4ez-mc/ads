@@ -110,7 +110,7 @@ export default function AvatarCard({ avatar, bundleId, canEdit, walking, onEdit,
           ? <img src={avatar.photoUrl} alt={avatar.name} referrerPolicy="no-referrer" className="w-24 h-24 md:w-32 md:h-32 rounded-xl object-cover bg-slate-800" />
           : <div className="w-24 h-24 md:w-32 md:h-32 rounded-xl bg-violet-900/40 flex items-center justify-center text-center text-xs text-violet-200 p-2">{working.includes('portrait') ? 'Малюю портрет…' : 'Фото ще нема'}</div>}
         {canEdit && (
-          <div className="flex flex-wrap justify-center gap-x-2 text-[11px]">
+          <div className="flex flex-wrap justify-center gap-x-2 text-xs">
             <button type="button" className="text-brand-light hover:underline" disabled={!!busy || working.includes('portrait')} onClick={() => run('portrait', () => api.avatarPortrait(avatar.id), 'Портрет малюється, близько хвилини.')}>Намалювати</button>
             <button type="button" className="text-brand-light hover:underline" disabled={!!busy} onClick={() => file.current.click()}>Своє фото</button>
             <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={upload} aria-label={`Фото для ${avatar.name}`} />
@@ -121,7 +121,7 @@ export default function AvatarCard({ avatar, bundleId, canEdit, walking, onEdit,
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-base font-semibold">{avatar.name}</h3>
           <span className="text-sm text-slate-400">{[avatar.age && `${avatar.age} р.`, avatar.gender].filter(Boolean).join(' · ')}</span>
-          {!avatar.linked && <span className="text-[11px] text-amber-200" title="Натисніть «Синхронізувати з контент-платформою»">ще нема в контент-платформі</span>}
+          {!avatar.linked && <span className="text-xs text-amber-200" title="Натисніть «Синхронізувати з контент-платформою»">ще нема в контент-платформі</span>}
           {canEdit && (
             <span className="flex flex-wrap gap-2 ml-auto">
               {bundleId && <button type="button" className="btn-primary !py-1 text-xs" disabled={!!busy || walking} onClick={() => run('walk', () => api.analyzeAvatar(avatar.id, { bundleId }), `${avatar.name} проходить зв'язку. Коментарі зʼявляться під кроками за 1–2 хвилини.`)}>{walking || busy === 'walk' ? 'Проходить зв\'язку…' : 'Проаналізувати'}</button>}
@@ -135,8 +135,8 @@ export default function AvatarCard({ avatar, bundleId, canEdit, walking, onEdit,
             {GROUPS.map(([title, keys]) => (
               <div key={title} className="rounded-lg bg-slate-950/50 px-3 py-2">
                 <h4 className="text-xs font-semibold text-violet-300 mb-1.5">{title}</h4>
-                <dl className="space-y-1.5 text-[13px] leading-snug">
-                  {keys.filter((k) => avatar[k]).map((k) => <div key={k} className={TONE[k]}><dt className="text-[11px] text-slate-400">{label[k]}</dt><dd className="whitespace-pre-wrap text-slate-100">{avatar[k]}</dd></div>)}
+                <dl className="space-y-1.5 text-sm leading-snug">
+                  {keys.filter((k) => avatar[k]).map((k) => <div key={k} className={TONE[k]}><dt className="text-xs text-slate-400">{label[k]}</dt><dd className="whitespace-pre-wrap text-slate-100">{avatar[k]}</dd></div>)}
                 </dl>
                 {!keys.some((k) => avatar[k]) && <p className="text-xs text-slate-500">Ще не описано.</p>}
               </div>
@@ -148,8 +148,8 @@ export default function AvatarCard({ avatar, bundleId, canEdit, walking, onEdit,
             {PROFILE_GROUPS.map(([title, list]) => list.some(([k]) => avatar.profile?.[k]) && (
               <div key={title} className="rounded-lg bg-slate-950/50 px-3 py-2">
                 <h4 className="text-xs font-semibold text-violet-300 mb-1.5">{title}</h4>
-                <dl className="space-y-1.5 text-[13px] leading-snug">
-                  {list.filter(([k]) => avatar.profile[k]).map(([k, label]) => <div key={k} className={PROFILE_TONE[k]}><dt className="text-[11px] text-slate-400">{label}</dt><dd className="whitespace-pre-wrap text-slate-100">{avatar.profile[k]}</dd></div>)}
+                <dl className="space-y-1.5 text-sm leading-snug">
+                  {list.filter(([k]) => avatar.profile[k]).map(([k, label]) => <div key={k} className={PROFILE_TONE[k]}><dt className="text-xs text-slate-400">{label}</dt><dd className="whitespace-pre-wrap text-slate-100">{avatar.profile[k]}</dd></div>)}
                 </dl>
               </div>
             ))}

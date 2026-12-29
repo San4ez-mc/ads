@@ -14,37 +14,37 @@ const STATE = {
 
 function Ln({ href, children, title }) {
   if (!href) return <span className="text-slate-400">—</span>;
-  return <a href={href} target="_blank" rel="noreferrer" title={title || href} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-brand-light text-[13px] whitespace-nowrap">{children} ↗</a>;
+  return <a href={href} target="_blank" rel="noreferrer" title={title || href} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-brand-light text-sm whitespace-nowrap">{children} ↗</a>;
 }
 
 function Row({ a }) {
   return (
     <tr className="border-t border-slate-800 align-top">
       <td className="px-2 py-2 w-20"><span className="font-semibold">{a.code}</span></td>
-      <td className="px-2 py-2 min-w-[200px] text-[13px]">{a.title}</td>
+      <td className="px-2 py-2 min-w-[200px] text-sm">{a.title}</td>
       <td className="px-2 py-2"><Ln href={a.landing}>Лендінг</Ln></td>
       <td className="px-2 py-2">{a.funnel ? <Ln href={a.funnel.url}>{a.funnel.label}</Ln> : <span className="text-slate-400">—</span>}</td>
       <td className="px-2 py-2">
         {a.creative ? (
           <div className="flex items-center gap-2">
             {a.creative.imageUrl && <a href={a.creative.imageUrl} target="_blank" rel="noreferrer"><img src={thumb(a.creative.imageUrl, 160)} alt="" loading="lazy" className="w-12 h-12 object-cover rounded" /></a>}
-            <div className="text-[13px]">№{a.creative.number}{a.creative.note && <div className="text-[11px] text-amber-700">{a.creative.note}</div>}</div>
+            <div className="text-sm">№{a.creative.number}{a.creative.note && <div className="text-xs text-amber-700">{a.creative.note}</div>}</div>
           </div>
         ) : <span className="text-slate-400">—</span>}
       </td>
       <td className="px-2 py-2">
-        {a.ads.length === 0 ? <span className="text-slate-400 text-[13px]">реклами нема</span> : (
+        {a.ads.length === 0 ? <span className="text-slate-400 text-sm">реклами нема</span> : (
           <ul className="space-y-1.5">
             {a.ads.map((x) => {
               const [label, cls] = STATE[x.state] || [x.state, 'bg-slate-200 text-slate-700'];
               return (
-                <li key={x.id} className="flex flex-wrap items-center gap-1.5 text-[13px]">
-                  <span className={clsx('px-1.5 py-0.5 rounded text-[11px]', cls)}>{label}</span>
+                <li key={x.id} className="flex flex-wrap items-center gap-1.5 text-sm">
+                  <span className={clsx('px-1.5 py-0.5 rounded text-xs', cls)}>{label}</span>
                   <span className="text-slate-400">{x.kind}</span>
                   <Ln href={x.url} title="Відкрити оголошення в Ads Manager">оголошення</Ln>
                   <Ln href={x.campaignUrl} title="Відкрити кампанію в Ads Manager">кампанія</Ln>
                   {x.spend != null && <span className="text-slate-400">{fmt.money(x.spend)} · {x.clicks ?? 0} кліків</span>}
-                  {x.note && <span className="text-[11px] text-amber-700">{x.note}</span>}
+                  {x.note && <span className="text-xs text-amber-700">{x.note}</span>}
                 </li>
               );
             })}

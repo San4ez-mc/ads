@@ -48,7 +48,7 @@ const zoomSel = (s) => s.transform[2];
 const hidden = { opacity: 0, width: 1, height: 1, border: 0 };
 
 function Chip({ v, children }) {
-  return <span className="text-[11px] px-2 py-0.5 rounded-md whitespace-nowrap" style={{ background: `${COLOR[v]}26`, color: COLOR[v] }}>{children}</span>;
+  return <span className="text-xs px-2 py-0.5 rounded-md whitespace-nowrap" style={{ background: `${COLOR[v]}26`, color: COLOR[v] }}>{children}</span>;
 }
 
 function AdNode({ data }) {
@@ -75,7 +75,7 @@ function AdNode({ data }) {
               <Chip v={a.verdict}>{a.verdictLabel}</Chip>
             </div>
             {(a.creative.title || a.creative.body || a.creative.cta) && (
-              <div className="rounded-lg bg-slate-950/60 border border-slate-800 p-2 text-[11px] leading-snug" title={a.creative.body || ''}>
+              <div className="rounded-lg bg-slate-950/60 border border-slate-800 p-2 text-xs leading-snug" title={a.creative.body || ''}>
                 {a.creative.title && <div className="text-slate-100 font-medium line-clamp-1">{a.creative.title}</div>}
                 {a.creative.body && <div className="text-slate-400 line-clamp-3 mt-0.5 whitespace-pre-line">{a.creative.body}</div>}
                 <div className="mt-1.5 flex items-center gap-2 flex-wrap">
@@ -84,16 +84,16 @@ function AdNode({ data }) {
                 </div>
               </div>
             )}
-            <div className="grid grid-cols-3 gap-x-2 text-[11px] text-slate-400 mt-auto">
+            <div className="grid grid-cols-3 gap-x-2 text-xs text-slate-400 mt-auto">
               <div>Витрачено<div className="text-sm text-slate-100">{fmt.money(a.spend)}</div></div>
-              <div>Переходи<div className="text-sm text-slate-100">{fmt.int(a.linkClicks)}{a.cpc ? <span className="text-[11px] text-slate-400"> · {Math.round(a.cpc)} грн</span> : null}</div></div>
-              <div>Продаж<div className="text-sm" style={{ color: COLOR[a.verdict] }}>{a.sales ? `${a.sales} · ${fmt.money(a.saleCost)}` : '0'}</div>{a.upsellCount > 0 && <div className="text-[11px] text-violet-300">далі: {a.upsellCount} · {fmt.money(a.upsellRevenue)}</div>}</div>
+              <div>Переходи<div className="text-sm text-slate-100">{fmt.int(a.linkClicks)}{a.cpc ? <span className="text-xs text-slate-400"> · {Math.round(a.cpc)} грн</span> : null}</div></div>
+              <div>Продаж<div className="text-sm" style={{ color: COLOR[a.verdict] }}>{a.sales ? `${a.sales} · ${fmt.money(a.saleCost)}` : '0'}</div>{a.upsellCount > 0 && <div className="text-xs text-violet-300">далі: {a.upsellCount} · {fmt.money(a.upsellRevenue)}</div>}</div>
             </div>
-            <div className="text-[11px] leading-snug border-t border-slate-800 pt-2">
+            <div className="text-xs leading-snug border-t border-slate-800 pt-2">
               <div className="line-clamp-2" title={a.audience?.text}><span className="text-slate-500">Кому: </span><span className="text-slate-300">{a.audience?.text || 'немає даних'}</span></div>
               <div className="line-clamp-2 mt-0.5" title={a.placements?.text}><span className="text-slate-500">Де: </span><span className="text-slate-300">{a.placements?.text || 'немає даних'}</span></div>
             </div>
-            <div className="text-[11px] text-slate-500">{STATUS[a.effectiveStatus] || a.effectiveStatus || '—'}</div>
+            <div className="text-xs text-slate-500">{STATUS[a.effectiveStatus] || a.effectiveStatus || '—'}</div>
             {a.note && <div className="nodrag nopan" style={{ pointerEvents: 'all' }}><CreativeNote noteKey={a.note.key} text={a.note.text} compact /></div>}
             {data.onEdit && (
               <div className="flex gap-2">
@@ -127,7 +127,7 @@ function SetLabel({ data }) {
   return (
     <div className="h-full w-full text-xs text-slate-400 leading-tight rounded" style={{ pointerEvents: 'all' }} {...dropProps(data.onAddToSet && ((c) => data.onAddToSet(data.setId, c)))}>
       <div className="truncate">Група: <span className="text-slate-200">{data.name}</span>{data.dailyBudget ? ` · ${data.dailyBudget} на день` : ''}{data.learning ? ' · навчається' : ''}</div>
-      {about && <div className="truncate text-[10px]" title={about}>{about}</div>}
+      {about && <div className="truncate text-xs" title={about}>{about}</div>}
     </div>
   );
 }
@@ -264,7 +264,7 @@ function PlannedNode({ data }) {
         {img && c.mediaType === 'image' ? <img src={thumb(img, 640)} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="max-h-full max-w-full object-contain" /> : img && c.mediaType === 'video' ? <video src={img} muted playsInline preload="metadata" className="max-h-full max-w-full object-contain" /> : <div className="px-6 text-center text-sm text-slate-400">{c.mediaType === 'video' ? 'Відео' : 'Зображення ще створюється'}</div>}
       </div>
       <div className="p-3 flex-1 min-h-0">
-        <div className="flex items-center gap-2"><span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">№{c.number}</span><span className="text-[11px] text-slate-500">не запущено в рекламі</span></div>
+        <div className="flex items-center gap-2"><span className="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">№{c.number}</span><span className="text-xs text-slate-500">не запущено в рекламі</span></div>
         <div className="text-sm font-medium leading-snug mt-1 line-clamp-2">{c.hook || c.topic || 'Без заголовка'}</div>
       </div>
       <Handle type="target" position={Position.Left} style={hidden} />
@@ -399,7 +399,7 @@ export default function FunnelMap({ query, who, version, tools, bundleId, search
             {!shown.metaConnected && <Link to="/connections" className="text-xs text-amber-200 hover:underline">Кабінет не підключено</Link>}
             {actions}
             {tools.button}
-            <button type="button" className="btn-ghost !py-1 text-xs" aria-pressed={wheelZoom} title={wheelZoom ? 'Колесо мишки зумить карту. Натисніть, щоб колесо гортало карту' : 'Колесо мишки гортає карту. Натисніть, щоб колесо зумило'} onClick={toggleWheel}>{wheelZoom ? '🔍 Колесо: зум' : '↕ Колесо: гортання'}</button>
+            <button type="button" className="btn-ghost !py-1 text-xs" aria-pressed={wheelZoom} title={wheelZoom ? 'Колесо мишки зумить карту. Натисніть, щоб колесо гортало карту' : 'Колесо мишки гортає карту. Натисніть, щоб колесо зумило'} onClick={toggleWheel}>{wheelZoom ? 'Колесо: зум' : '↕ Колесо: гортання'}</button>
           </span>
         </div>
         {tools.summary}

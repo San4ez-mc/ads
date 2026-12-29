@@ -38,7 +38,7 @@ function Cover({ p, className = '', big = false }) {
 }
 
 function Pill({ status }) {
-  return <span className={`text-[11px] px-2 py-0.5 rounded-full ring-1 whitespace-nowrap ${STATUS_CLS[status] || STATUS_CLS.paused}`}>{STATUS[status] || status}</span>;
+  return <span className={`text-xs px-2 py-0.5 rounded-full ring-1 whitespace-nowrap ${STATUS_CLS[status] || STATUS_CLS.paused}`}>{STATUS[status] || status}</span>;
 }
 
 function Field({ id, label, hint, children }) {
@@ -74,13 +74,13 @@ function ProductCard({ p, onOpen }) {
         </div>
         {p.price ? <div className="text-xs text-emerald-300 bg-emerald-500/10 rounded-md px-2 py-1">{clip(p.price, 90)}</div> : <div className="text-xs text-slate-500 bg-slate-800/60 rounded-md px-2 py-1">ціну ще не вказано</div>}
         <p className="text-sm text-slate-400 flex-1">{clip(p.utp || p.summary, 150) || 'Опису ще нема.'}</p>
-        <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-300">
+        <div className="flex flex-wrap gap-1.5 text-xs text-slate-300">
           <span className="bg-slate-800 rounded-full px-2 py-0.5">👥 аватарів: {p.avatarCount ?? 0}</span>
           <span className="bg-slate-800 rounded-full px-2 py-0.5">🎁 лід-магнітів: {p.leadMagnets.length}</span>
           <span className="bg-slate-800 rounded-full px-2 py-0.5">⚔️ конкурентів: {p.competitors.length}</span>
         </div>
         <div title={miss.length ? `Не вистачає: ${miss.join(', ')}` : 'Усе заповнено'}>
-          <div className="flex justify-between text-[11px] text-slate-500 mb-1"><span>Заповнено {done} з {CHECKS.length}</span>{miss.length > 0 && <span className="truncate ml-2">бракує: {miss.slice(0, 3).join(', ')}{miss.length > 3 ? '…' : ''}</span>}</div>
+          <div className="flex justify-between text-xs text-slate-500 mb-1"><span>Заповнено {done} з {CHECKS.length}</span>{miss.length > 0 && <span className="truncate ml-2">бракує: {miss.slice(0, 3).join(', ')}{miss.length > 3 ? '…' : ''}</span>}</div>
           <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className={`h-full rounded-full ${pct === 100 ? 'bg-emerald-400' : 'bg-brand'}`} style={{ width: `${pct}%` }} /></div>
         </div>
       </div>

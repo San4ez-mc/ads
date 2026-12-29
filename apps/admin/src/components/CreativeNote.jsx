@@ -14,7 +14,7 @@ export default function CreativeNote({ noteKey, text, compact }) {
   }
   if (draft === null) {
     return (
-      <div className="text-[11px] leading-snug" onClick={stop}>
+      <div className="text-xs leading-snug" onClick={stop}>
         {saved && <div className={`text-amber-100/90 whitespace-pre-wrap ${compact ? 'line-clamp-2' : 'line-clamp-3'}`} title={saved}>{saved}</div>}
         <button type="button" className="text-brand-light hover:underline" onClick={(e) => { stop(e); setDraft(saved); }}>{saved ? 'Змінити коментар' : 'Коментар'}</button>
       </div>
@@ -23,8 +23,8 @@ export default function CreativeNote({ noteKey, text, compact }) {
   return (
     <form onSubmit={save} onClick={stop} className="space-y-1" onDragStart={(e) => e.preventDefault()}>
       <textarea aria-label="Коментар про креатив" className="inp nowheel !py-1 text-xs min-h-[54px]" maxLength={2000} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Яких людей приводить, що помітили" />
-      <div className="flex gap-2 text-[11px]"><button className="text-brand-light hover:underline">Зберегти</button><button type="button" className="text-slate-400 hover:underline" onClick={() => setDraft(null)}>Скасувати</button></div>
-      {error && <div className="text-[11px] text-red-300">{error}</div>}
+      <div className="flex gap-2 text-xs"><button className="text-brand-light hover:underline">Зберегти</button><button type="button" className="text-slate-400 hover:underline" onClick={() => setDraft(null)}>Скасувати</button></div>
+      {error && <div className="text-xs text-red-300">{error}</div>}
     </form>
   );
 }

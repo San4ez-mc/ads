@@ -18,7 +18,7 @@ function Field({ id, label, hint, saved, onSaved }) {
     <form onSubmit={save} className="space-y-1.5">
       <label className="lbl" htmlFor={`r-${id}`}>{label}</label>
       {hint && <p className="text-xs text-slate-500">{hint}</p>}
-      <textarea id={`r-${id}`} rows={7} maxLength={4000} className="inp text-[13px] leading-relaxed" value={text} onChange={(e) => { setText(e.target.value); setMsg(''); }} />
+      <textarea id={`r-${id}`} rows={7} maxLength={4000} className="inp text-sm leading-relaxed" value={text} onChange={(e) => { setText(e.target.value); setMsg(''); }} />
       <div className="flex items-center gap-3 text-xs"><button className="btn-primary !py-1" disabled={busy || !dirty}>{busy ? 'Зберігаю…' : 'Зберегти'}</button>{msg && <span className={msg === 'Збережено' ? 'text-emerald-300' : 'text-red-300'}>{msg}</span>}<span className="text-slate-500 ml-auto">{text.length} / 4000</span></div>
     </form>
   );

@@ -42,7 +42,7 @@ export default function BundleTree({ lanes, selected, onSelect, search, onSearch
         </div>
         <button type="button" aria-pressed={!selected} className={row(!selected)} onClick={() => onSelect('')}>
           <div className="text-sm font-medium">Усі воронки</div>
-          <Stats className="text-[11px] text-slate-400" s={{ spend: lanes.reduce((n, l) => n + (l.metrics?.spend || 0), 0), sales: lanes.reduce((n, l) => n + (l.metrics?.sales || 0), 0), active: lanes.flatMap((l) => l.ads || []).filter((a) => a.effectiveStatus === 'ACTIVE').length }} />
+          <Stats className="text-xs text-slate-400" s={{ spend: lanes.reduce((n, l) => n + (l.metrics?.spend || 0), 0), sales: lanes.reduce((n, l) => n + (l.metrics?.sales || 0), 0), active: lanes.flatMap((l) => l.ads || []).filter((a) => a.effectiveStatus === 'ACTIVE').length }} />
         </button>
       </div>
       <div className="overflow-y-auto flex-1 p-2 space-y-2">
@@ -55,7 +55,7 @@ export default function BundleTree({ lanes, selected, onSelect, search, onSearch
                 <button type="button" aria-expanded={open} aria-label={open ? 'Згорнути продукт' : 'Розгорнути продукт'} className="px-2 text-slate-400 hover:text-slate-100" onClick={() => toggle(pk)}>{open ? '▾' : '▸'}</button>
                 <button type="button" aria-pressed={pSel} className={clsx(row(pSel), 'flex-1')} onClick={() => onSelect(`product:${p.product}`)}>
                   <div className="text-sm font-semibold text-violet-300 leading-tight">{p.product} <span className="font-normal text-slate-500">· {p.stats.count}</span></div>
-                  <Stats className="text-[11px] text-slate-400" s={p.stats} />
+                  <Stats className="text-xs text-slate-400" s={p.stats} />
                 </button>
               </div>
               {open && p.avatars.map((a) => {
@@ -66,7 +66,7 @@ export default function BundleTree({ lanes, selected, onSelect, search, onSearch
                       <button type="button" aria-expanded={aOpen} aria-label={aOpen ? 'Згорнути аватара' : 'Розгорнути аватара'} className="pl-3 pr-1.5 text-slate-500 hover:text-slate-100" onClick={() => toggle(ak)}>{aOpen ? '▾' : '▸'}</button>
                       <button type="button" aria-pressed={aSel} disabled={a.id === 'none'} className={clsx(row(aSel), 'flex-1 flex items-center gap-2')} onClick={() => onSelect(`avatar:${a.id}`)}>
                         <Face avatar={a.audience || { name: '?' }} size={22} />
-                        <span className="min-w-0"><span className="block text-[13px] leading-tight truncate" title={a.name}>{a.name}</span><Stats className="text-[11px] text-slate-500" s={a.stats} /></span>
+                        <span className="min-w-0"><span className="block text-sm leading-tight truncate" title={a.name}>{a.name}</span><Stats className="text-xs text-slate-500" s={a.stats} /></span>
                       </button>
                     </div>
                     {aOpen && a.lanes.map((l) => {
@@ -74,8 +74,8 @@ export default function BundleTree({ lanes, selected, onSelect, search, onSearch
                       const act = (l.ads || []).filter((x) => x.effectiveStatus === 'ACTIVE').length;
                       return (
                         <button key={b.id} type="button" aria-pressed={on} className={clsx(row(on), 'pl-9')} onClick={() => onSelect(b.id)}>
-                          <div className="text-[13px] leading-tight truncate" title={b.name}>{b.code && <b className="text-slate-400">{b.code} </b>}{b.name}{b.status === 'archived' && <span className="ml-1 text-[10px] text-slate-500">(архів)</span>}<span className={clsx('ml-1 text-[10px] rounded px-1', b.kind === 'working' ? 'bg-emerald-900/60 text-emerald-300' : 'bg-amber-900/40 text-amber-300')}>{b.kind === 'working' ? 'робоча' : 'гіпотеза'}</span></div>
-                          <Stats className="text-[11px] text-slate-500" s={{ spend: m.spend, sales: m.sales, active: act }} />
+                          <div className="text-sm leading-tight truncate" title={b.name}>{b.code && <b className="text-slate-400">{b.code} </b>}{b.name}{b.status === 'archived' && <span className="ml-1 text-xs text-slate-500">(архів)</span>}<span className={clsx('ml-1 text-xs rounded px-1', b.kind === 'working' ? 'bg-emerald-900/60 text-emerald-300' : 'bg-amber-900/40 text-amber-300')}>{b.kind === 'working' ? 'робоча' : 'гіпотеза'}</span></div>
+                          <Stats className="text-xs text-slate-500" s={{ spend: m.spend, sales: m.sales, active: act }} />
                         </button>
                       );
                     })}

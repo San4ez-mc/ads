@@ -99,10 +99,10 @@ export default function CreativesPage() {
                 {c.mediaUrl && c.mediaType === 'video' ? <video src={c.mediaUrl} className="max-h-full max-w-full" controls preload="none" /> : c.mediaUrl ? <img src={c.mediaUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="max-h-full max-w-full object-contain" /> : <div className="px-4 text-center text-sm text-slate-400">{GEN[c.generationStatus] || 'Зображення ще нема'}</div>}
               </div>
               <div className="p-3 space-y-1">
-                <div className="flex items-center gap-2"><span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">№{c.number}</span><span className="text-[11px] text-slate-400">{STATUS[c.status] || c.status}</span>{c.violations && <span className={clsx('text-[11px] px-1.5 py-0.5 rounded bg-red-900/50 text-red-200')}>порушує правила</span>}</div>
+                <div className="flex items-center gap-2"><span className="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">№{c.number}</span><span className="text-xs text-slate-400">{STATUS[c.status] || c.status}</span>{c.violations && <span className={clsx('text-xs px-1.5 py-0.5 rounded bg-red-900/50 text-red-200')}>порушує правила</span>}</div>
                 {c.hook && <div className="text-sm font-medium leading-snug">{c.hook}</div>}
                 {c.text && <div className="text-xs text-slate-400 line-clamp-3">{c.text}</div>}
-                {c.persona && <div className="text-[11px] text-brand-light">{c.persona.name}</div>}
+                {c.persona && <div className="text-xs text-brand-light">{c.persona.name}</div>}
                 <CreativeNote noteKey={c.id} text={notes[c.id]} />
               </div>
             </article>

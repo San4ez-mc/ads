@@ -44,9 +44,9 @@ function CreativeCardNode({ data }) {
         {c.mediaUrl && c.mediaType === 'image' ? <img src={thumb(c.mediaUrl, 640)} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="max-h-full max-w-full object-contain" /> : c.mediaUrl && c.mediaType === 'video' ? <video src={c.mediaUrl} muted playsInline preload="metadata" className="max-h-full max-w-full object-contain" /> : <div className="px-4 text-center text-sm text-slate-400">{c.mediaType === 'video' ? 'Відео' : 'Зображення ще створюється'}</div>}
       </div>
       <div className="p-2 flex-1 min-h-0 overflow-hidden">
-        <div className="flex items-center gap-1.5"><span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">№{c.number}</span>{c.mediaType === 'video' && <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">відео</span>}</div>
+        <div className="flex items-center gap-1.5"><span className="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">№{c.number}</span>{c.mediaType === 'video' && <span className="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">відео</span>}</div>
         <div className="text-xs text-slate-300 leading-snug mt-1 line-clamp-2">{c.hook || c.text}</div>
-        <div className="mt-1 flex flex-wrap gap-1">{c.bundles.length ? c.bundles.map((b) => <span key={b.id} className="text-[11px] px-1.5 py-0.5 rounded bg-brand/20 text-brand-light">{b.code ? `[${b.code}]` : b.name}</span>) : <span className="text-[11px] text-slate-500">ще не в воронці</span>}</div>
+        <div className="mt-1 flex flex-wrap gap-1">{c.bundles.length ? c.bundles.map((b) => <span key={b.id} className="text-xs px-1.5 py-0.5 rounded bg-brand/20 text-brand-light">{b.code ? `[${b.code}]` : b.name}</span>) : <span className="text-xs text-slate-500">ще не в воронці</span>}</div>
       </div>
     </div>
   );

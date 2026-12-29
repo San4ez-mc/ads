@@ -3,26 +3,31 @@
 @tailwind utilities;
 
 /* Теми: шкала slate береться зі змінних. Світла тема дзеркалить шкалу, тож усі наявні класи працюють в обох. */
-:root { --s-50: 248 250 252; --s-100: 241 245 249; --s-200: 226 232 240; --s-300: 203 213 225; --s-400: 165 175 200; --s-500: 128 138 170; --s-600: 100 110 145; --s-700: 66 74 108; --s-800: 46 52 80; --s-900: 32 37 60; --s-950: 22 26 44; }
-html.light { --s-50: 2 6 23; --s-100: 15 23 42; --s-200: 30 41 59; --s-300: 51 65 85; --s-400: 71 85 105; --s-500: 100 116 139; --s-600: 140 150 182; --s-700: 190 197 222; --s-800: 214 219 238; --s-900: 255 255 255; --s-950: 236 238 249; color-scheme: light; }
+:root {
+  /* Темна: фон #12151C, картки #1A1F28, рамка #2A3140, текст #E8EBF0, другорядний #A3ACBD */
+  --s-50: 245 246 248; --s-100: 232 235 240; --s-200: 214 219 228; --s-300: 190 197 210; --s-400: 163 172 189; --s-500: 125 134 152; --s-600: 92 100 118; --s-700: 58 66 84; --s-800: 42 49 64; --s-900: 26 31 40; --s-950: 18 21 28;
+  /* Єдиний акцент FINEKO #7C5CFF (UX-правила FINEKO) */
+  --brand: 124 92 255; --brand-dark: 100 70 235; --brand-light: 165 146 255; --on-brand: 255 255 255;
+  --a-200: 221 214 254; --a-300: 196 181 253; --a-400: 165 146 255; --a-500: 124 92 255; --a-600: 100 70 235; --a-700: 91 63 214; --a-800: 72 46 180; --a-900: 46 30 110; --a-950: 30 20 70;
+}
+html.light {
+  /* Світла: фон #F6F7F9, білі картки, рамка #E4E7EC; акцент лише для головних дій */
+  --s-50: 2 6 23; --s-100: 16 24 40; --s-200: 30 41 59; --s-300: 52 64 84; --s-400: 71 84 103; --s-500: 102 112 133; --s-600: 152 162 179; --s-700: 208 213 221; --s-800: 228 231 236; --s-900: 255 255 255; --s-950: 246 247 249;
+  --brand: 91 63 214; --brand-dark: 72 46 180; --brand-light: 91 63 214; --on-brand: 255 255 255;
+  --a-200: 72 46 180; --a-300: 91 63 214; --a-400: 100 70 235; --a-500: 91 63 214; --a-600: 91 63 214; --a-700: 196 181 253; --a-800: 221 214 254; --a-900: 237 233 254; --a-950: 245 243 255;
+  color-scheme: light;
+}
 html.light .text-white { color: rgb(15 23 42); }
-html.light .btn-primary, html.light .bg-violet-600.text-white, html.light .bg-brand.text-white, html.light .hover\:bg-brand:hover { color: #fff; }
-html.light .text-violet-200 { color: #5b21b6; }
-html.light .text-violet-300 { color: #6d28d9; }
-html.light .text-brand-light { color: #6d28d9; }
-html.light .text-emerald-300 { color: #047857; }
-html.light .text-emerald-200 { color: #047857; }
+html.light .text-emerald-300, html.light .text-emerald-200 { color: #047857; }
 html.light .text-sky-300 { color: #0369a1; }
-html.light .text-amber-300 { color: #b45309; }
-html.light .text-amber-200 { color: #b45309; }
+html.light .text-amber-300, html.light .text-amber-200 { color: #92400e; }
 html.light .text-orange-300 { color: #c2410c; }
 html.light .text-rose-300 { color: #be123c; }
-html.light .text-red-300 { color: #b91c1c; }
-html.light .text-red-200 { color: #b91c1c; }
-html.light ::-webkit-scrollbar-track { background: rgb(236 238 249); }
+html.light .text-red-300, html.light .text-red-200 { color: #b91c1c; }
+html.light ::-webkit-scrollbar-track { background: rgb(246 247 249); }
 
 /* Власник просив щільніше: один розмір шрифту зменшує всі відступи й тексти разом. */
-html { font-size: 14px; }
+html { font-size: 16px; }
 body { @apply bg-slate-950 text-slate-100; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -31,27 +36,30 @@ body { @apply bg-slate-950 text-slate-100; }
 
 .inp { @apply w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand; }
 .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
-.btn-primary { @apply btn bg-brand hover:bg-brand-dark text-white; }
+.btn-primary { @apply btn bg-brand hover:bg-brand-dark; color: rgb(var(--on-brand)); }
 .btn-ghost { @apply btn bg-slate-800 hover:bg-slate-700 text-slate-200; }
 .btn-danger { @apply btn bg-red-900/60 hover:bg-red-800 text-red-200; }
 .card { @apply bg-slate-900 border border-slate-800 rounded-xl; box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
-html.light .card { box-shadow: 0 1px 3px rgb(76 29 149 / .10), 0 4px 14px rgb(76 29 149 / .06); }
+html.light .card { box-shadow: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08); }
 .no-scrollbar { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
-.inp:focus { box-shadow: 0 0 0 3px rgb(139 92 246 / .28); }
-:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
-html.light :focus-visible { outline-color: #7c3aed; }
+.inp:focus { box-shadow: 0 0 0 3px rgb(var(--brand) / .28); }
+:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
 select.inp { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .6rem center; }
-.btn-primary { background: linear-gradient(180deg, #8b5cf6, #7c3aed); box-shadow: 0 1px 2px rgb(91 33 182 / .45), 0 4px 12px rgb(124 58 237 / .25); }
-.btn-primary:hover { background: linear-gradient(180deg, #7c3aed, #6d28d9); }
+.btn-primary { box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
 .btn-ghost { @apply border border-slate-700; }
-html.light .btn-ghost { background: #fff; border-color: rgb(190 197 222); }
-html.light .btn-ghost:hover { background: rgb(243 240 255); }
+html.light .btn-ghost { background: #fff; }
+html.light .btn-ghost:hover { background: rgb(246 247 249); }
 
 /* Шапка: смуга-акцент знизу, видима в обох темах. Активний розділ — суцільний фіолетовий. */
 .app-header { background: rgb(var(--s-900) / .96); backdrop-filter: blur(8px); border-bottom: 1px solid rgb(var(--s-800)); position: sticky; }
-.app-header::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, #8b5cf6, #38bdf8 60%, #34d399); }
-html.light .app-header { box-shadow: 0 2px 10px rgb(76 29 149 / .08); }
-.nav-active { background: #7c3aed; color: #fff; box-shadow: 0 1px 6px rgb(124 58 237 / .4); }
-html.light .nav-active { color: #fff; }
+.app-header::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: rgb(var(--brand)); }
+html.light .app-header { box-shadow: 0 1px 2px rgb(16 24 40 / .06); }
+.nav-active { background: rgb(var(--brand)); color: rgb(var(--on-brand)); }
 h1, h2 { letter-spacing: -0.01em; }
+
+/* Мобільний: зони дотику від 44 px */
+@media (max-width: 1023px) {
+  .btn, .inp, select.inp, summary { min-height: 44px; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+}

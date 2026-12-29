@@ -33,7 +33,7 @@ export function CreativeShelf({ data, onAdd }) {
           {[[true, 'Усі'], [false, 'У рекламі']].map(([v, label]) => <button key={label} aria-pressed={all === v} className={clsx('btn !py-1 text-xs', all === v ? 'bg-brand/20 text-brand-light' : 'bg-slate-800 text-slate-300')} onClick={() => toggle(v)}>{label}</button>)}
         </div>
         <input aria-label="Пошук креативу" className="inp !py-1" placeholder="Пошук: номер або заголовок" value={q} onChange={(e) => setQ(e.target.value)} />
-        <p className="text-[11px] text-slate-500">Перетягніть на карту: на оголошення, щоб замінити креатив, або на групу, щоб додати його в рекламу.</p>
+        <p className="text-xs text-slate-500">Перетягніть на карту: на оголошення, щоб замінити креатив, або на групу, щоб додати його в рекламу.</p>
       </div>
       <div className="flex-1 overflow-y-auto p-2 space-y-2">
         {!data ? <div className="text-sm text-slate-500">Завантаження…</div> : null}

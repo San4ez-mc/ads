@@ -8,7 +8,7 @@ const PERIODS = [[7, '7 днів'], [14, '14 днів'], [30, '30 днів'], [9
 const range = (days) => { const to = new Date(); const from = new Date(Date.now() - (days - 1) * 86400000); const f = (d) => d.toLocaleDateString('sv-SE'); return { from: f(from), to: f(to) }; };
 const dm = (s) => `${s.slice(8, 10)}.${s.slice(5, 7)}`;
 const today = () => new Date().toLocaleDateString('sv-SE');
-const BAR = '#8b5cf6'; // один ряд на графік, тож один колір і без легенди
+const BAR = '#7C5CFF'; // один ряд на графік, тож один колір і без легенди
 
 /** Стовпчики по днях. Наведення показує день і значення. */
 function Bars({ title, data, value, format }) {
@@ -31,9 +31,9 @@ function Bars({ title, data, value, format }) {
               </div>
             ))}
           </div>
-          <div className="flex justify-between text-[11px] text-slate-500 mt-1"><span>{dm(data[0].date)}</span><span>найбільше за день: {format(max)}</span><span>{dm(data[data.length - 1].date)}</span></div>
+          <div className="flex justify-between text-xs text-slate-500 mt-1"><span>{dm(data[0].date)}</span><span>найбільше за день: {format(max)}</span><span>{dm(data[data.length - 1].date)}</span></div>
         </>
-      ) : <div className="h-24 mt-2 flex flex-col items-center justify-center gap-1 text-xs text-slate-500"><span aria-hidden="true" className="text-xl opacity-60">📊</span>За цей час нічого</div>}
+      ) : <div className="h-24 mt-2 flex flex-col items-center justify-center gap-1 text-xs text-slate-500"><span aria-hidden="true" className="text-xl opacity-60"></span>За цей час нічого</div>}
     </figure>
   );
 }

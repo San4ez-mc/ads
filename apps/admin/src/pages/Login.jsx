@@ -15,7 +15,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center lg:justify-end lg:pr-[8vw] p-4" style={bg}>
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-xl"><span className="text-3xl">🎯</span></div>
+          <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-xl"><span className="text-3xl">◎</span></div>
           <h1 className="text-2xl font-bold text-white">FINEKO Ads</h1>
           <p className="text-slate-300 mt-1">Єдиний вхід у продукти FINEKO</p>
         </div>
