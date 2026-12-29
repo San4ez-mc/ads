@@ -15,10 +15,12 @@ async function syncBundleLifecycle(projectId) {
   const bundles = await db.bundle.findMany({ where: { projectId, status: { not: 'archived' } }, include: { ads: { select: { adId: true } } } });
   const ads = await db.ad.findMany({ where: { projectId }, select: { id: true, campaign: { select: { name: true } }, adSet: { select: { dailyBudget: true } } } });
   const rows = await db.insightDaily.findMany({ where: { ad: { projectId }, spend: { gt: 0 } }, select: { adId: true, date: true, spend: true, currency: true } });
+  const linked = new Set(bundles.flatMap((b) => b.ads.map((x) => x.adId)));
   const today = day(new Date());
   const out = { started: 0, runs: 0 };
   for (const b of bundles) {
-    const mine = new Set([...b.ads.map((x) => x.adId), ...ads.filter((a) => b.code && inBundle(a.campaign?.name, b.code)).map((a) => a.id)]);
+    // Явна прив'язка має перевагу над збігом за назвою кампанії (інакше кампанія з кількома кодами в назві приписує всі витрати кожній зв'язці).
+    const mine = new Set([...b.ads.map((x) => x.adId), ...ads.filter((a) => !linked.has(a.id) && b.code && inBundle(a.campaign?.name, b.code)).map((a) => a.id)]);
     if (!mine.size) continue;
     const perDay = new Map();
     for (const r of rows) if (mine.has(r.adId)) { const k = day(r.date); perDay.set(k, (perDay.get(k) || 0) + Number(r.spend) * (r.currency === 'USD' ? rate : 1)); }

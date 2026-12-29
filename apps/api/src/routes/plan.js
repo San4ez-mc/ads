@@ -38,7 +38,7 @@ async function buildPlan(project, query) {
   const target = data.target;
 
   const lanes = bundles.map((b) => {
-    const ads = allAds.filter((a) => (a.bundleIds || []).includes(b.id) || inBundle(a.campaign, b.code));
+    const ads = allAds.filter((a) => (a.bundleIds || []).length ? a.bundleIds.includes(b.id) : inBundle(a.campaign, b.code)); // явна прив'язка має перевагу над збігом за назвою кампанії
     const adIds = ads.map((a) => a.externalId);
     const hasAds = ads.length > 0;
     const path = (Array.isArray(b.path) ? b.path : []).map((x) => {

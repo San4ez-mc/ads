@@ -173,6 +173,6 @@ router.delete('/bundles/:id', asyncHandler(async (req, res) => {
 
 module.exports = router;
 // Оголошення належить зв'язці, якщо прив'язане вручну (bundle_ads) або назва кампанії містить код зв'язки.
-const adInBundle = (ad, bundle) => (Array.isArray(ad.bundleIds) && ad.bundleIds.includes(bundle.id)) || inBundle(ad.campaign?.name, bundle.code);
+const adInBundle = (ad, bundle) => (Array.isArray(ad.bundleIds) && ad.bundleIds.length ? ad.bundleIds.includes(bundle.id) : inBundle(ad.campaign?.name, bundle.code));
 module.exports.inBundle = inBundle;
 module.exports.adInBundle = adInBundle;
