@@ -135,7 +135,7 @@ export default function AnalyticsPage() {
 
           <div className="card overflow-x-auto">
             <table className="w-full text-sm min-w-[860px]">
-              <thead><tr className="text-left text-xs text-slate-500">{['Звʼязка', 'Аватар', 'Витрачено', 'Покази', 'Переходи', '% переходів', 'Ціна переходу', 'Продажі', 'Дохід', 'Ціна клієнта'].map((h, i) => <th key={h} className={clsx('font-normal px-3 py-2', i > 1 && 'text-right')}>{h}</th>)}</tr></thead>
+              <thead><tr className="text-left text-xs text-slate-500">{['Звʼязка', 'Аватар', 'Витрачено', 'Покази', 'Переходи', '% переходів', 'Ціна переходу', 'Бачить Meta / хаб', 'Продажі', 'Дохід', 'Ціна клієнта'].map((h, i) => <th key={h} className={clsx('font-normal px-3 py-2', i > 1 && 'text-right')}>{h}</th>)}</tr></thead>
               <tbody className="tabular-nums">
                 {list.map((b) => (
                   <tr key={b.id} className={clsx('border-t border-slate-800 cursor-pointer hover:bg-slate-800/50 h-11', picked === b.id && 'bg-brand/10')} onClick={() => setPicked(picked === b.id ? '' : b.id)}>
@@ -146,6 +146,7 @@ export default function AnalyticsPage() {
                     <td className="px-3 text-right">{fmt.int(b.linkClicks)}</td>
                     <td className="px-3 text-right">{b.ctr === null ? '—' : `${String(b.ctr).replace('.', ',')}%`}</td>
                     <td className="px-3 text-right">{fmt.money2(b.cpc)}</td>
+                    <td className="px-3 text-right" title="Переглядів сторінки: за даними Meta / за подіями на сайті (хаб). % — від кліків">{b.views && (b.views.meta !== null || b.views.hub !== null) ? `${b.views.meta ?? '—'} / ${b.views.hub ?? '—'}${b.views.hubOfClicks !== null ? ` (${String(b.views.hubOfClicks).replace('.', ',')}%)` : ''}` : '—'}</td>
                     <td className="px-3 text-right">{fmt.int(b.sales)}{b.manualSales ? <span className="text-slate-500 text-xs"> (вручну {b.manualSales})</span> : null}</td>
                     <td className="px-3 text-right">{fmt.money(b.revenue)}</td>
                     <td className={clsx('px-3 text-right', b.saleCost && data.target ? (b.saleCost <= data.target ? 'text-emerald-300' : 'text-red-300') : '')}>{fmt.money(b.saleCost)}</td>

@@ -200,7 +200,7 @@ router.get('/analytics', asyncHandler(async (req, res) => {
   const plan = await buildPlan(req.project, req.query);
   const adIds = [...new Set(plan.lanes.flatMap((l) => l.ads.map((a) => a.externalId)))];
   const [rows, sales] = await Promise.all([
-    db.insightDaily.findMany({ where: { date: { gte: date(p.from), lte: date(p.to) }, ad: { projectId: req.project.id, externalId: { in: adIds } } }, select: { date: true, spend: true, currency: true, linkClicks: true, impressions: true, ad: { select: { externalId: true } } } }),
+    db.insightDaily.findMany({ where: { date: { gte: date(p.from), lte: date(p.to) }, ad: { projectId: req.project.id, externalId: { in: adIds } } }, select: { date: true, spend: true, currency: true, linkClicks: true, impressions: true, actions: true, ad: { select: { externalId: true } } } }),
     db.manualSale.findMany({ where: { projectId: req.project.id, soldAt: { gte: date(p.from), lte: date(p.to) } }, orderBy: [{ soldAt: 'desc' }, { createdAt: 'desc' }] }),
   ]);
   const rate = Number(req.project.usdRate) || 42;
@@ -214,6 +214,10 @@ router.get('/analytics', asyncHandler(async (req, res) => {
       const slot = ids.has(r.ad.externalId) && byDay.get(day(r.date));
       if (slot) { slot.spend += Number(r.spend) * (r.currency === 'USD' ? rate : 1); slot.clicks += r.linkClicks; }
     }
+    // «Meta бачить / хаб бачить»: переглядів сторінки за даними Meta (landing_page_view) і за подіями на сайті; різниця = втрачені після кліку.
+    let metaViews = 0; for (const r of rows) if (ids.has(r.ad.externalId)) metaViews += Number(r.actions?.landingViews || 0);
+    const siteEl = l.path.find((x) => x.kind === 'element' && x.element.type === 'site'); const viewStep = siteEl && siteEl.element.steps.find((s) => s.key === 'view');
+    const hubViews = viewStep ? viewStep.people : null;
     const mine = sales.filter((s) => s.bundleId === l.bundle.id);
     for (const s of mine) { const slot = byDay.get(day(s.soldAt)); if (slot) slot.sales += s.qty; }
     const qty = mine.reduce((n, s) => n + s.qty, 0); const sum = mine.reduce((n, s) => n + Number(s.amount), 0);
@@ -229,6 +233,7 @@ router.get('/analytics', asyncHandler(async (req, res) => {
       spend: m.spend, impressions: m.impressions, linkClicks: m.linkClicks, ctr: m.impressions ? Math.round((m.linkClicks / m.impressions) * 10000) / 100 : null,
       cpc: m.linkClicks ? round2(m.spend / m.linkClicks) : null, sales: total, manualSales: qty, revenue: round2(m.revenue + sum),
       saleCost: total && m.spend ? round2(m.spend / total) : null, funnel,
+      views: { meta: m.hasAds ? metaViews : null, hub: hubViews, clicks: m.linkClicks, hubOfClicks: hubViews !== null && m.linkClicks ? Math.round((hubViews / m.linkClicks) * 1000) / 10 : null, metaOfClicks: metaViews && m.linkClicks ? Math.round((metaViews / m.linkClicks) * 1000) / 10 : null },
       daily: [...byDay.values()].map((d) => ({ ...d, spend: round2(d.spend) })),
     };
   });
