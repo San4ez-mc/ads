@@ -98,7 +98,8 @@ async function syncSiteEvents(conn) {
       const el = await db.element.upsert({ where: { projectId_type_ref: { projectId: conn.projectId, type: 'site', ref: String(s.id) } }, update: { name: s.name || s.domain || String(s.id), config: { domain: s.domain, variants: s.variants || [] } }, create: { projectId: conn.projectId, type: 'site', ref: String(s.id), name: s.name || s.domain || String(s.id), config: { domain: s.domain, variants: s.variants || [] } } });
       // Продаж із сайту — лише оплата. Заявка чи завантаження, навіть позначені сайтом як продаж, клієнтами не рахуються.
       for (const st of s.steps || []) {
-        const data = { title: st.title || st.key, order: Number(st.order) || 0, branch: st.branch || null, isSale: !!st.is_sale && String(st.key) === 'pay_success', leadsTo: st.leads_to || null };
+        // leadsTo, заданий власником на карті, не стирається синхронізацією, якщо сайт не вказав свого.
+        const data = { title: st.title || st.key, order: Number(st.order) || 0, branch: st.branch || null, isSale: !!st.is_sale && String(st.key) === 'pay_success', ...(st.leads_to ? { leadsTo: st.leads_to } : {}) };
         // Що вважати оплатою, власник міняє в «Налаштуваннях»: повторна синхронізація цього не перезаписує.
         const { isSale, ...fresh } = data;
         await db.step.upsert({ where: { elementId_key: { elementId: el.id, key: String(st.key) } }, update: fresh, create: { ...fresh, isSale, elementId: el.id, key: String(st.key) } });
